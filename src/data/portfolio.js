@@ -6,15 +6,15 @@ export const PROFILE = {
   subtitle:
     'Building fast, interactive web experiences and exploring Three.js, Python, and AI/ML — one real project at a time.',
   githubUsername: 'yashpnd4',
-  // Add your email & social URLs here (set email to enable 1-click copy & mailto)
-  email: '',
-  // Optional: paste a free https://web3forms.com access key to receive messages directly in your inbox
+  // Messages from the Contact form are sent directly to this email via FormSubmit.co
+  email: 'yashpnd4@gmail.com',
+  // Optional: paste a free https://web3forms.com access key if you prefer Web3Forms over FormSubmit
   web3formsKey: '',
   socials: [
     { label: 'GitHub', url: 'https://github.com/yashpnd4' },
-    { label: 'LinkedIn', url: 'https://linkedin.com' },
-    { label: 'X / Twitter', url: 'https://x.com' },
-    { label: 'Instagram', url: 'https://instagram.com' }
+    { label: 'LinkedIn', url: 'https://www.linkedin.com/in/yash-pandey-1a3564423' },
+    { label: 'X / Twitter', url: 'https://x.com/yashpandey55' },
+    { label: 'Instagram', url: 'https://instagram.com/itsyash.root' }
   ],
   heroTags: ['React & Vite', 'Three.js / WebGL', 'Python & AI/ML', 'Open Source']
 }

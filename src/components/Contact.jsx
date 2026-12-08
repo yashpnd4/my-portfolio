@@ -17,55 +17,82 @@ function Faq({ q, a }) {
 }
 
 export default function Contact() {
-  const [form, setForm] = useState({ name: '', email: '', message: '' })
-  const [status, setStatus] = useState('')
+  const [form, setForm] = useState({ name: '', email: '', message: '', honey: '' })
+  const [status, setStatus] = useState({ type: '', text: '' })
   const [sending, setSending] = useState(false)
 
   const submit = async (e) => {
     e.preventDefault()
+    if (form.honey) return // bot trap
 
-    if (PROFILE.web3formsKey) {
-      setSending(true)
-      try {
+    const name = form.name.trim()
+    const email = form.email.trim()
+    const message = form.message.trim()
+    if (!name || !email || !message) return
+
+    setSending(true)
+    setStatus({ type: '', text: '' })
+
+    try {
+      if (PROFILE.web3formsKey) {
         const res = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify({
             access_key: PROFILE.web3formsKey,
-            name: form.name,
-            email: form.email,
-            message: form.message,
-            subject: `Portfolio message from ${form.name}`
+            name,
+            email,
+            message,
+            subject: `Portfolio message from ${name}`
           })
         })
         const data = await res.json()
-        if (data.success) {
-          setStatus('Message sent! Thanks for reaching out.')
-          setForm({ name: '', email: '', message: '' })
-        } else {
-          setStatus('Could not send right now — please reach out on GitHub or email.')
+        if (!res.ok || !data.success) throw new Error(data.message || 'Send failed')
+      } else if (PROFILE.email) {
+        const res = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(PROFILE.email)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            name,
+            email,
+            message,
+            _subject: `New portfolio message from ${name}`,
+            _replyto: email,
+            _template: 'table',
+            _captcha: 'false'
+          })
+        })
+        const data = await res.json()
+        if (!res.ok || (data.success !== true && data.success !== 'true')) {
+          throw new Error(data.message || 'Send failed')
         }
-      } catch {
-        setStatus('Network error — please reach out via GitHub or email.')
-      } finally {
-        setSending(false)
+      } else {
+        throw new Error('No email configured')
       }
-      return
-    }
 
-    if (PROFILE.email) {
-      const subject = encodeURIComponent(`Hello from ${form.name}`)
-      const body = encodeURIComponent(`Name: ${form.name}\nEmail: ${form.email}\n\n${form.message}`)
-      window.location.href = `mailto:${PROFILE.email}?subject=${subject}&body=${body}`
-      setStatus('Opened your email app with your message pre-filled.')
-      return
-    }
-
-    try {
-      await navigator.clipboard.writeText(`From: ${form.name} (${form.email})\n\n${form.message}`)
-      setStatus('Message copied to clipboard — paste it in a GitHub / social DM!')
+      setStatus({ type: 'success', text: 'Message sent! Thanks for reaching out — I will reply soon.' })
+      setForm({ name: '', email: '', message: '', honey: '' })
     } catch {
-      setStatus('Reach out directly via any of the social links on the left!')
+      if (PROFILE.email) {
+        const subject = encodeURIComponent(`Portfolio message from ${name}`)
+        const body = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\n${message}`)
+        setStatus({
+          type: 'error',
+          text: 'Could not send directly right now (ad-blocker or offline). ',
+          mailto: `mailto:${PROFILE.email}?subject=${subject}&body=${body}`
+        })
+      } else {
+        setStatus({ type: 'error', text: 'Could not send right now — please reach out via the social links.' })
+      }
+    } finally {
+      setSending(false)
+    }
+  }
+
+  const handleTextareaKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault()
+      e.currentTarget.form?.requestSubmit()
     }
   }
 
@@ -84,6 +111,9 @@ export default function Contact() {
               {s.label}
             </a>
           ))}
+          {PROFILE.email && (
+            <a href={`mailto:${PROFILE.email}`}>Email</a>
+          )}
         </div>
         <div className="faq-list">
           {FAQS.map((f) => (
@@ -94,32 +124,54 @@ export default function Contact() {
 
       <form className="contact-form" onSubmit={submit}>
         <input
+          type="text"
+          name="_honey"
+          value={form.honey}
+          onChange={(e) => setForm({ ...form, honey: e.target.value })}
+          style={{ display: 'none' }}
+          tabIndex={-1}
+          autoComplete="off"
+        />
+        <input
           className="contact-input"
-          placeholder="Name"
+          name="name"
+          placeholder="Your Name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           required
         />
         <input
           className="contact-input"
+          name="email"
           type="email"
-          placeholder="Email"
+          placeholder="Your Email"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           required
         />
         <textarea
           className="contact-input"
-          placeholder="Say hi, share a resource, or tell me what you're building…"
+          name="message"
+          placeholder="Comments or message… (Enter to send, Shift+Enter for new line)"
           rows="5"
           value={form.message}
           onChange={(e) => setForm({ ...form, message: e.target.value })}
+          onKeyDown={handleTextareaKeyDown}
           required
         />
         <button className="btn btn--primary" type="submit" disabled={sending}>
           {sending ? 'Sending…' : 'Send Message'}
         </button>
-        {status && <p className="form-note">{status}</p>}
+        {status.text && (
+          <p className={`form-note ${status.type === 'error' ? 'form-note--error' : ''}`} role="status">
+            {status.text}
+            {status.mailto && (
+              <a href={status.mailto} className="form-note__link">
+                Open in Email App ↗
+              </a>
+            )}
+          </p>
+        )}
       </form>
     </div>
   )
