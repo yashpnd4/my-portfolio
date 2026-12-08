@@ -1,49 +1,41 @@
 # Yash Pandey | Portfolio
 
-A modern developer portfolio built with React and Vite, designed to showcase projects, skills, and technical experience in a clean and engaging way.
+A fast, lag-free, easy-to-customize developer portfolio built with React, Vite, and optional lightweight Three.js visuals.
 
-## Overview
+## What Was Improved
 
-This portfolio presents a strong personal brand with a modern UI, responsive structure, and a professional visual identity. It is built to communicate technical capability, learning mindset, and product-focused problem solving.
+- **Zero-lag performance**:
+  - Removed the fake 1.5s blocking loader.
+  - Eliminated `mousemove` React re-renders (mouse coordinates now flow through a mutable ref).
+  - Removed heavy multi-pass post-processing (`EffectComposer`, `Bloom`, `Glitch`, `ChromaticAberration`, `Noise`) and reduced WebGL geometry/particle count.
+  - Added `dpr={[1, 1.5]}` capping, lazy-loading for the 3D canvas, automatic pause when the tab is hidden, and a **Lite Mode / 3D** toggle in the navbar (auto-enabled on mobile and `prefers-reduced-motion`).
+- **Easy navigation**:
+  - Replaced 900ms-locked scroll-hijacking with smooth native scrolling, a sticky header, mobile drawer menu, active section highlighting, and shareable URL hashes (`#projects`, `#journey`, etc.).
+- **Genuinely useful & free**:
+  - **Projects**: Filterable showcase + automatic public repo sync from GitHub (`yashpnd4`) with offline fallback.
+  - **Free AI/ML Roadmap**: Searchable, stage-filterable 28-topic study tracker with free resource links and `localStorage` progress saving.
+  - **Contact**: Real links, copyable email/message draft, and optional free Web3Forms integration.
 
-## Tech stack
+## Easy Customization
 
-- React
-- Vite
-- JavaScript / TypeScript-ready setup
-- Modern frontend tooling
+Edit a single file — `src/data/portfolio.js` — to update:
+- Your name, bio, GitHub username, email, and social links (`PROFILE`)
+- Optional free Web3Forms key for direct inbox submissions (`PROFILE.web3formsKey`)
+- Featured projects (`FEATURED_PROJECTS`)
+- Focus cards & stats (`CAPABILITIES`, `STATS`)
+- Tech stack (`TECH_STACK`), AI/ML roadmap (`ROADMAP`), and FAQs (`FAQS`)
 
-## Features
-
-- Clean personal brand presentation
-- Responsive layout
-- Project showcase sections
-- Skills and technology highlights
-- Developer-first aesthetic
-
-## Run locally
+## Run Locally
 
 ```bash
-git clone https://github.com/yashpnd4/my-portfolio.git
-cd my-portfolio
 npm install
 npm run dev
 ```
 
-Then open the local URL shown in the terminal, usually:
-
-```text
-http://localhost:5173
-```
-
-## Production build
+## Production Build
 
 ```bash
 npm run build
 ```
 
-## Connect
-
-- GitHub: [yashpnd4](https://github.com/yashpnd4)
-
-This portfolio is built to look professional, memorable, and easy to navigate for recruiters, collaborators, and visitors.
+Deploy the `dist/` folder for free on **GitHub Pages**, **Cloudflare Pages**, **Vercel**, or **Netlify**.

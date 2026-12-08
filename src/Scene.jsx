@@ -1,18 +1,14 @@
-import React, { useRef, useMemo, useState, useEffect } from 'react'
+import React, { useRef, useMemo } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { Float, Sphere, Box, Torus, Points, PointMaterial } from '@react-three/drei'
 import * as THREE from 'three'
-import { EffectComposer, Bloom, ChromaticAberration, Glitch, Noise, Vignette } from '@react-three/postprocessing'
-import { GlitchMode } from 'postprocessing'
 
-// Custom shader for the main sphere
 const vertexShader = `
   uniform float uTime;
   uniform float uDistort;
   varying vec3 vNormal;
   varying vec3 vPosition;
 
-  // Simplex noise function
   vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
   vec4 mod289(vec4 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
   vec4 permute(vec4 x) { return mod289(((x*34.0)+1.0)*x); }
@@ -64,10 +60,8 @@ const vertexShader = `
   void main() {
     vNormal = normal;
     vPosition = position;
-
-    float noise = snoise(position * 1.5 + uTime * 0.3) * uDistort;
+    float noise = snoise(position * 1.4 + uTime * 0.25) * uDistort;
     vec3 newPosition = position + normal * noise;
-
     gl_Position = projectionMatrix * modelViewMatrix * vec4(newPosition, 1.0);
   }
 `
@@ -80,39 +74,58 @@ const fragmentShader = `
   varying vec3 vPosition;
 
   void main() {
-    float fresnel = pow(1.0 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 2.0);
-    vec3 color = mix(uColor1, uColor2, fresnel + sin(uTime) * 0.3);
-
-    // Iridescent effect
-    float iridescent = sin(vPosition.x * 3.0 + uTime) * 0.5 + 0.5;
-    color += iridescent * 0.3;
-
-    gl_FragColor = vec4(color, 1.0);
+    float fresnel = pow(1.0 - abs(dot(vNormal, vec3(0.0, 0.0, 1.0))), 2.0);
+    vec3 color = mix(uColor1, uColor2, clamp(fresnel + sin(uTime * 0.8) * 0.2, 0.0, 1.0));
+    float iridescent = sin(vPosition.x * 2.5 + uTime * 0.8) * 0.5 + 0.5;
+    color += iridescent * 0.16;
+    gl_FragColor = vec4(color, 0.9);
   }
 `
 
-function ShaderSphere({ position, color1, color2 }) {
-  const meshRef = useRef()
-  const uniforms = useMemo(() => ({
-    uTime: { value: 0 },
-    uDistort: { value: 0.4 },
-    uColor1: { value: new THREE.Color(color1) },
-    uColor2: { value: new THREE.Color(color2) }
-  }), [color1, color2])
+const COLOR_MAP = {
+  home: ['#6366f1', '#a855f7'],
+  projects: ['#ec4899', '#f43f5e'],
+  services: ['#8b5cf6', '#06b6d4'],
+  about: ['#10b981', '#06b6d4'],
+  journey: ['#f59e0b', '#a855f7'],
+  contact: ['#f59e0b', '#ef4444']
+}
 
-  useFrame((state) => {
-    uniforms.uTime.value = state.clock.elapsedTime
+function ShaderSphere({ position, targetColor1, targetColor2 }) {
+  const meshRef = useRef()
+  const c1 = useMemo(() => new THREE.Color(targetColor1), [])
+  const c2 = useMemo(() => new THREE.Color(targetColor2), [])
+
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uDistort: { value: 0.34 },
+      uColor1: { value: new THREE.Color(targetColor1) },
+      uColor2: { value: new THREE.Color(targetColor2) }
+    }),
+    []
+  )
+
+  useFrame((state, delta) => {
+    const dt = Math.min(delta, 0.05)
+    uniforms.uTime.value += dt
+    c1.set(targetColor1)
+    c2.set(targetColor2)
+    uniforms.uColor1.value.lerp(c1, dt * 3)
+    uniforms.uColor2.value.lerp(c2, dt * 3)
+
     if (meshRef.current) {
-      meshRef.current.rotation.y = state.clock.elapsedTime * 0.2
+      meshRef.current.rotation.y += dt * 0.18
     }
   })
 
   return (
-    <Sphere ref={meshRef} args={[1, 128, 128]} position={position}>
+    <Sphere ref={meshRef} args={[1, 48, 48]} position={position}>
       <shaderMaterial
         vertexShader={vertexShader}
         fragmentShader={fragmentShader}
         uniforms={uniforms}
+        transparent
       />
     </Sphere>
   )
@@ -121,20 +134,22 @@ function ShaderSphere({ position, color1, color2 }) {
 function ParticleField() {
   const ref = useRef()
   const particles = useMemo(() => {
-    const positions = new Float32Array(2000 * 3)
-    for (let i = 0; i < 2000; i++) {
+    const count = 350
+    const positions = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
       const i3 = i * 3
-      positions[i3] = (Math.random() - 0.5) * 20
-      positions[i3 + 1] = (Math.random() - 0.5) * 20
-      positions[i3 + 2] = (Math.random() - 0.5) * 20
+      positions[i3] = (Math.random() - 0.5) * 18
+      positions[i3 + 1] = (Math.random() - 0.5) * 18
+      positions[i3 + 2] = (Math.random() - 0.5) * 16
     }
     return positions
   }, [])
 
-  useFrame((state) => {
+  useFrame((_, delta) => {
     if (ref.current) {
-      ref.current.rotation.y = state.clock.elapsedTime * 0.05
-      ref.current.rotation.x = state.clock.elapsedTime * 0.03
+      const dt = Math.min(delta, 0.05)
+      ref.current.rotation.y += dt * 0.04
+      ref.current.rotation.x += dt * 0.02
     }
   })
 
@@ -143,126 +158,67 @@ function ParticleField() {
       <PointMaterial
         transparent
         color="#ffffff"
-        size={0.02}
+        size={0.035}
         sizeAttenuation
         depthWrite={false}
-        opacity={0.6}
+        opacity={0.45}
       />
     </Points>
   )
 }
 
-export default function Scene({ activeSection, mousePos }) {
+export default function Scene({ activeSection, mouseRef }) {
   const groupRef = useRef()
-  const [glitchActive, setGlitchActive] = useState(false)
+  const colors = COLOR_MAP[activeSection] || COLOR_MAP.home
 
-  // Trigger glitch effect periodically
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setGlitchActive(true)
-      setTimeout(() => setGlitchActive(false), 200)
-    }, 5000)
-    return () => clearInterval(interval)
-  }, [])
-
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = state.clock.elapsedTime
+    const dt = Math.min(delta, 0.05)
+
     if (groupRef.current) {
-      groupRef.current.rotation.y = Math.sin(t * 0.2) * 0.3
-      groupRef.current.rotation.x = Math.cos(t * 0.15) * 0.1
+      groupRef.current.rotation.y = Math.sin(t * 0.18) * 0.25
+      groupRef.current.rotation.x = Math.cos(t * 0.14) * 0.08
     }
-    // Mouse parallax
-    if (mousePos) {
-      const targetX = mousePos.x * 0.5
-      const targetY = mousePos.y * 0.3
-      state.camera.position.x += (targetX - state.camera.position.x) * 0.05
-      state.camera.position.y += (targetY - state.camera.position.y) * 0.05
+
+    if (mouseRef?.current) {
+      const targetX = mouseRef.current.x * 0.45
+      const targetY = mouseRef.current.y * 0.25
+      state.camera.position.x += (targetX - state.camera.position.x) * Math.min(1, dt * 4)
+      state.camera.position.y += (targetY - state.camera.position.y) * Math.min(1, dt * 4)
       state.camera.lookAt(0, 0, 0)
     }
   })
 
-  const colorMap = {
-    home: ['#6366f1', '#a855f7'],
-    services: ['#8b5cf6', '#06b6d4'],
-    projects: ['#ec4899', '#f43f5e'],
-    about: ['#10b981', '#06b6d4'],
-    testimonials: ['#f59e0b', '#a855f7'],
-    contact: ['#f59e0b', '#ef4444']
-  }
-
-  const colors = colorMap[activeSection]
-
   return (
     <>
       <color attach="background" args={['#0a0a0f']} />
-      <fog attach="fog" args={['#0a0a0f', 8, 25]} />
+      <fog attach="fog" args={['#0a0a0f', 8, 22]} />
 
-      <ambientLight intensity={0.3} />
-      <pointLight position={[10, 10, 10]} intensity={1.5} color={colors[0]} />
-      <pointLight position={[-10, -10, -10]} intensity={1} color={colors[1]} />
-      <pointLight position={[0, 5, -5]} intensity={0.8} color="#ffffff" />
+      <ambientLight intensity={0.35} />
+      <pointLight position={[8, 8, 8]} intensity={1.4} color={colors[0]} />
+      <pointLight position={[-8, -8, -6]} intensity={0.9} color={colors[1]} />
 
       <ParticleField />
 
       <group ref={groupRef}>
-        <Float speed={1.5} rotationIntensity={1} floatIntensity={2}>
-          <ShaderSphere position={[-3, 0, 0]} color1={colors[0]} color2={colors[1]} />
+        <Float speed={1.2} rotationIntensity={0.6} floatIntensity={1.2}>
+          <ShaderSphere position={[3.2, 0.2, -1.5]} targetColor1={colors[0]} targetColor2={colors[1]} />
         </Float>
 
-        <Float speed={2} rotationIntensity={1.5} floatIntensity={1.5}>
-          <Box args={[1.5, 1.5, 1.5]} position={[0, 1, -2]}>
-            <meshStandardMaterial color={colors[0]} wireframe emissive={colors[0]} emissiveIntensity={0.5} />
+        <Float speed={1.5} rotationIntensity={0.8} floatIntensity={1}>
+          <Box args={[1.3, 1.3, 1.3]} position={[-3.2, 1.2, -2.5]}>
+            <meshStandardMaterial color={colors[0]} wireframe emissive={colors[0]} emissiveIntensity={0.4} />
           </Box>
         </Float>
 
-        <Float speed={1.8} rotationIntensity={2} floatIntensity={1}>
-          <Torus args={[0.8, 0.3, 16, 64]} position={[3, -1, -1]}>
-            <meshStandardMaterial color="#fff" metalness={0.9} roughness={0.1} emissive={colors[1]} emissiveIntensity={0.3} />
-          </Torus>
-        </Float>
-
-        <Float speed={2.2} rotationIntensity={1} floatIntensity={2.5}>
-          <Sphere args={[0.4, 32, 32]} position={[2, 2, 1]}>
-            <meshStandardMaterial color={colors[0]} emissive={colors[0]} emissiveIntensity={3} />
-          </Sphere>
-        </Float>
-
-        <Float speed={1.2} rotationIntensity={1.5} floatIntensity={1.8}>
-          <Torus args={[0.5, 0.15, 16, 64]} position={[-2, -2, 1]} rotation={[Math.PI / 2, 0, 0]}>
-            <meshStandardMaterial color={colors[1]} metalness={1} roughness={0.2} />
+        <Float speed={1.4} rotationIntensity={1} floatIntensity={0.8}>
+          <Torus args={[0.7, 0.24, 12, 36]} position={[-2.6, -1.7, -1.5]}>
+            <meshStandardMaterial color="#e5e7eb" metalness={0.75} roughness={0.2} emissive={colors[1]} emissiveIntensity={0.25} />
           </Torus>
         </Float>
       </group>
 
-      <gridHelper args={[30, 30, '#222', '#111']} position={[0, -3, 0]} />
-
-      {/* mergeMode="none": each effect gets its own pass. Glitch transforms UVs
-          and postprocessing throws when merging it with convolution effects
-          (Bloom, ChromaticAberration) into a single EffectPass. */}
-      <EffectComposer mergeMode="none">
-        <Bloom
-          intensity={1.2}
-          luminanceThreshold={0.1}
-          luminanceSmoothing={0.9}
-          mipmapBlur
-        />
-        <ChromaticAberration
-          offset={[0.001, 0.001]}
-        />
-        <Noise opacity={0.06} />
-        <Vignette eskil={false} offset={0.25} darkness={0.75} />
-        {/* Stay mounted and toggle active: GlitchEffect initializes breakPoint from
-            default delay at construction, so a sporadic glitch mounted for 200ms
-            never triggers. CONSTANT_WILD activates every frame while enabled. */}
-        <Glitch
-          active={glitchActive}
-          mode={GlitchMode.CONSTANT_WILD}
-          delay={[0, 0]}
-          duration={[0.1, 0.3]}
-          strength={[0.2, 0.4]}
-          ratio={0.5}
-        />
-      </EffectComposer>
+      <gridHelper args={[26, 20, '#1f2937', '#111827']} position={[0, -3.2, 0]} />
     </>
   )
 }
