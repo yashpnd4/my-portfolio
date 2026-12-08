@@ -1,12 +1,11 @@
-import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
+import SceneCanvas from './SceneCanvas'
 import Hero from './components/Hero'
 import Services from './components/Services'
 import Projects from './components/Projects'
 import About from './components/About'
 import Testimonials from './components/Testimonials'
 import Contact from './components/Contact'
-
-const SceneCanvas = lazy(() => import('./SceneCanvas'))
 
 const SECTIONS = ['home', 'services', 'projects', 'about', 'testimonials', 'contact']
 const LABELS = {
@@ -29,9 +28,7 @@ const SECTION_COMPONENTS = {
 
 function getInitialLiteFx() {
   if (typeof window === 'undefined') return false
-  const saved = localStorage.getItem('yp_lite_fx')
-  if (saved !== null) return saved === '1'
-  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || false
+  return localStorage.getItem('yp_lite_fx') === '1'
 }
 
 export default function App() {
@@ -110,7 +107,6 @@ export default function App() {
       if (e.target.closest && e.target.closest('.mm-canvas, .faq__a, textarea, .section:not(.active)')) return
       if (Math.abs(e.deltaY) < 16) return
 
-      // If active section overflows vertically, let user scroll its content before snapping
       const activeEl = document.querySelector('.section.active')
       if (activeEl && activeEl.scrollHeight > activeEl.clientHeight + 4) {
         const atTop = activeEl.scrollTop <= 2
@@ -194,9 +190,7 @@ export default function App() {
       )}
 
       <div className="canvas-container">
-        <Suspense fallback={null}>
-          <SceneCanvas activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />
-        </Suspense>
+        <SceneCanvas activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />
       </div>
 
       <div className="progress-track">

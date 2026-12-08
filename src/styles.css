@@ -172,10 +172,3 @@ html, body, #root { width: 100%; height: 100%; overflow: hidden; font-family: 'S
   .section-indicator { right: 0.8rem; }
   .mm-detail { right: 0.8rem; left: 0.8rem; max-width: none; }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .section, .progress-fill, .marquee__track, .badge__dot {
-    transition-duration: 0.01ms !important;
-    animation: none !important;
-  }
-}

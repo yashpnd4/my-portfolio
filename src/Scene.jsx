@@ -89,6 +89,8 @@ const fragmentShader = `
   }
 `
 
+const SPHERE_POS = [-3, 0, 0]
+
 const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
   const meshRef = useRef()
   const c1 = useMemo(() => new THREE.Color(color1), [])
@@ -168,24 +170,25 @@ const COLOR_MAP = {
   contact: ['#f59e0b', '#ef4444']
 }
 
-const CHROMATIC_OFFSET = new THREE.Vector2(0.001, 0.001)
-
 export default function Scene({ activeSection, mouseRef, liteFx }) {
   const groupRef = useRef()
   const [glitchActive, setGlitchActive] = useState(false)
 
-  // Periodic glitch burst every 5s (disabled in liteFx mode)
+  // Initial glitch pulse shortly after load + periodic burst every 4.5s
   useEffect(() => {
     if (liteFx) {
       setGlitchActive(false)
       return
     }
     let offTimer
-    const interval = setInterval(() => {
+    const trigger = () => {
       setGlitchActive(true)
-      offTimer = setTimeout(() => setGlitchActive(false), 200)
-    }, 5000)
+      offTimer = setTimeout(() => setGlitchActive(false), 240)
+    }
+    const initialTimer = setTimeout(trigger, 1100)
+    const interval = setInterval(trigger, 4500)
     return () => {
+      clearTimeout(initialTimer)
       clearInterval(interval)
       clearTimeout(offTimer)
     }
@@ -226,7 +229,7 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
 
       <group ref={groupRef}>
         <Float speed={1.5} rotationIntensity={1} floatIntensity={2}>
-          <ShaderSphere position={[-3, 0, 0]} color1={colors[0]} color2={colors[1]} />
+          <ShaderSphere position={SPHERE_POS} color1={colors[0]} color2={colors[1]} />
         </Float>
 
         <Float speed={2} rotationIntensity={1.5} floatIntensity={1.5}>
@@ -259,20 +262,19 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
       {!liteFx && (
         <EffectComposer mergeMode="none" multisampling={0}>
           <Bloom
-            intensity={1.1}
-            luminanceThreshold={0.15}
-            luminanceSmoothing={0.85}
+            intensity={1.2}
+            luminanceThreshold={0.1}
+            luminanceSmoothing={0.9}
             mipmapBlur
-            levels={4}
           />
-          <ChromaticAberration offset={CHROMATIC_OFFSET} />
-          <Noise opacity={0.05} />
+          <ChromaticAberration offset={[0.001, 0.001]} />
+          <Noise opacity={0.06} />
           <Vignette eskil={false} offset={0.25} darkness={0.75} />
           <Glitch
             active={glitchActive}
             mode={GlitchMode.CONSTANT_WILD}
             delay={[0, 0]}
-            duration={[0.1, 0.25]}
+            duration={[0.1, 0.3]}
             strength={[0.2, 0.4]}
             ratio={0.5}
           />

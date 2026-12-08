@@ -10,6 +10,9 @@ class WebGLErrorBoundary extends React.Component {
   static getDerivedStateFromError() {
     return { hasError: true }
   }
+  componentDidCatch(err) {
+    console.error('3D Scene error:', err)
+  }
   render() {
     if (this.state.hasError) return null
     return this.props.children
@@ -33,7 +36,7 @@ export default function SceneCanvas({ activeSection, mouseRef, liteFx }) {
         dpr={liteFx ? 1 : [1, 1.25]}
         frameloop={hidden ? 'demand' : 'always'}
         camera={{ position: [0, 0, 8], fov: 50 }}
-        gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
+        gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
         <Scene activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />
       </Canvas>
