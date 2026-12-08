@@ -104,7 +104,7 @@ export default function App() {
 
     let lockTimer
     const onWheel = (e) => {
-      if (e.target.closest && e.target.closest('.mm-canvas, .faq__a, textarea, .section:not(.active)')) return
+      if (e.target.closest && e.target.closest('.mm-detail, .faq__a, textarea, .section:not(.active)')) return
       if (Math.abs(e.deltaY) < 16) return
 
       const activeEl = document.querySelector('.section.active')
@@ -250,7 +250,7 @@ export default function App() {
         {SECTIONS.map((s) => {
           const Cmp = SECTION_COMPONENTS[s]
           return (
-            <div key={s} className={`section ${activeSection === s ? 'active' : ''}`}>
+            <div key={s} className={`section section--${s} ${activeSection === s ? 'active' : ''}`}>
               <Cmp onNavigate={goTo} />
             </div>
           )
