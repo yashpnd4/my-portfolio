@@ -152,65 +152,7 @@ const GradientPlane = memo(function GradientPlane({ c1, c2, c3 }) {
   )
 })
 
-function isUiTarget(event) {
-  const target = event?.target
-  return (
-    target instanceof Element &&
-    !!target.closest(
-      'button, a, input, textarea, select, label, .mm-canvas, .glass-card, .project-card, .faq, .nav-mobile, .nav'
-    )
-  )
-}
-
-// Immediate tactile feedback (the psychology part: a tap should feel alive
-// instantly), but only treat a genuine tap — not a scroll drag — as activation.
-function useTapPulse(onActivate) {
-  const tapRef = useRef(null)
-  const pulseRef = useRef(0)
-  const spinRef = useRef(0)
-
-  const decay = (delta) => {
-    const dt = Math.min(delta, 0.05)
-    pulseRef.current = Math.max(0, pulseRef.current - dt * 1.7)
-    spinRef.current += dt * pulseRef.current * 3
-    return { dt, pulse: pulseRef.current }
-  }
-
-  const handlers = {
-    onPointerDown: (e) => {
-      if (isUiTarget(e)) return
-      e.stopPropagation()
-      tapRef.current = { x: e.clientX, y: e.clientY, t: performance.now() }
-      pulseRef.current = Math.max(pulseRef.current, 0.55)
-    },
-    onPointerUp: (e) => {
-      const tap = tapRef.current
-      tapRef.current = null
-      if (!tap || isUiTarget(e)) return
-      const dist = Math.hypot(e.clientX - tap.x, e.clientY - tap.y)
-      if (dist < 14 && performance.now() - tap.t < 600) {
-        e.stopPropagation()
-        pulseRef.current = 1
-        onActivate?.()
-      }
-    },
-    onPointerCancel: () => {
-      tapRef.current = null
-    },
-    onPointerOver: (e) => {
-      if (isUiTarget(e)) return
-      e.stopPropagation()
-      document.body.style.cursor = 'pointer'
-    },
-    onPointerOut: () => {
-      document.body.style.cursor = ''
-    }
-  }
-
-  return { pulseRef, spinRef, decay, handlers }
-}
-
-const ShaderSphere = memo(function ShaderSphere({ position, color1, color2, onActivate }) {
+const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
   const meshRef = useRef()
   const c1 = useMemo(() => new THREE.Color(color1), [])
   const c2 = useMemo(() => new THREE.Color(color2), [])
@@ -221,66 +163,27 @@ const ShaderSphere = memo(function ShaderSphere({ position, color1, color2, onAc
     uColor1: { value: new THREE.Color(color1) },
     uColor2: { value: new THREE.Color(color2) }
   }), [])
-  const tap = useTapPulse(onActivate)
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05)
-    const { pulse } = tap.decay(delta)
     uniforms.uTime.value = state.clock.elapsedTime
     c1.set(color1)
     c2.set(color2)
     uniforms.uColor1.value.lerp(c1, dt * 4)
     uniforms.uColor2.value.lerp(c2, dt * 4)
     if (meshRef.current) {
-      meshRef.current.rotation.y = state.clock.elapsedTime * 0.2 + tap.spinRef.current
-      meshRef.current.scale.setScalar(1 + pulse * 0.2)
+      meshRef.current.rotation.y = state.clock.elapsedTime * 0.2
     }
   })
 
   return (
-    <Sphere ref={meshRef} args={[1, 64, 64]} position={position} {...tap.handlers}>
+    <Sphere ref={meshRef} args={[1, 64, 64]} position={position}>
       <shaderMaterial
         vertexShader={vertexShader}
         fragmentShader={fragmentShader}
         uniforms={uniforms}
       />
     </Sphere>
-  )
-})
-
-const InteractiveBox = memo(function InteractiveBox({ position, color, onActivate }) {
-  const ref = useRef()
-  const tap = useTapPulse(onActivate)
-  useFrame((state, delta) => {
-    const { dt, pulse } = tap.decay(delta)
-    if (ref.current) {
-      ref.current.scale.setScalar(1 + pulse * 0.22)
-      ref.current.rotation.y += dt * (0.25 + pulse * 3.5)
-      ref.current.rotation.x += dt * (0.15 + pulse * 2)
-    }
-  })
-  return (
-    <Box ref={ref} args={[1.15, 1.15, 1.15]} position={position} {...tap.handlers}>
-      <meshStandardMaterial color={color} wireframe emissive={color} emissiveIntensity={0.16} />
-    </Box>
-  )
-})
-
-const InteractiveTorus = memo(function InteractiveTorus({ position, color, onActivate }) {
-  const ref = useRef()
-  const tap = useTapPulse(onActivate)
-  useFrame((state, delta) => {
-    const { dt, pulse } = tap.decay(delta)
-    if (ref.current) {
-      ref.current.scale.setScalar(1 + pulse * 0.2)
-      ref.current.rotation.z += dt * (0.3 + pulse * 3)
-      ref.current.rotation.x += dt * (0.2 + pulse * 2)
-    }
-  })
-  return (
-    <Torus ref={ref} args={[0.75, 0.22, 14, 48]} position={position} {...tap.handlers}>
-      <meshStandardMaterial color={color} metalness={0.65} roughness={0.35} emissive={color} emissiveIntensity={0.1} />
-    </Torus>
   )
 })
 
@@ -331,7 +234,7 @@ const COLOR_MAP = {
   contact: ['#f59e0b', '#ef4444']
 }
 
-export default function Scene({ activeSection, mouseRef, liteFx, onObjectActivate }) {
+export default function Scene({ activeSection, mouseRef, liteFx }) {
   const groupRef = useRef()
 
   useFrame((state, delta) => {
@@ -386,32 +289,21 @@ export default function Scene({ activeSection, mouseRef, liteFx, onObjectActivat
       <GradientPlane c1={gradColors[0]} c2={gradColors[1]} c3={gradColors[2]} />
       <ParticleField />
 
-      {/* Only three quiet background objects remain. Each one reacts to a tap
-          and opens its own domain-style transition into another interface. */}
       <group ref={groupRef}>
         <Float speed={1.5} rotationIntensity={1} floatIntensity={2}>
-          <ShaderSphere
-            position={[-3.8, 0.3, -2]}
-            color1={colors[0]}
-            color2={colors[1]}
-            onActivate={() => onObjectActivate?.('projects', 'Projects')}
-          />
+          <ShaderSphere position={[-3.8, 0.3, -2]} color1={colors[0]} color2={colors[1]} />
         </Float>
 
         <Float speed={2} rotationIntensity={1.5} floatIntensity={1.5}>
-          <InteractiveBox
-            position={[3.4, 1.4, -3]}
-            color={colors[0]}
-            onActivate={() => onObjectActivate?.('design', 'Design')}
-          />
+          <Box args={[1.15, 1.15, 1.15]} position={[3.4, 1.4, -3]}>
+            <meshStandardMaterial color={colors[0]} wireframe emissive={colors[0]} emissiveIntensity={0.16} />
+          </Box>
         </Float>
 
         <Float speed={1.8} rotationIntensity={2} floatIntensity={1}>
-          <InteractiveTorus
-            position={[3.3, -1.6, -3]}
-            color={colors[1]}
-            onActivate={() => onObjectActivate?.('testimonials', 'AI/ML Journey')}
-          />
+          <Torus args={[0.75, 0.22, 14, 48]} position={[3.3, -1.6, -3]}>
+            <meshStandardMaterial color={colors[1]} metalness={0.65} roughness={0.35} emissive={colors[1]} emissiveIntensity={0.1} />
+          </Torus>
         </Float>
       </group>
 

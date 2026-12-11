@@ -19,7 +19,7 @@ class WebGLErrorBoundary extends React.Component {
   }
 }
 
-export default function SceneCanvas({ activeSection, mouseRef, liteFx, eventSource, onObjectActivate }) {
+export default function SceneCanvas({ activeSection, mouseRef, liteFx }) {
   const [hidden, setHidden] = useState(
     typeof document !== 'undefined' ? document.hidden : false
   )
@@ -42,16 +42,10 @@ export default function SceneCanvas({ activeSection, mouseRef, liteFx, eventSour
       <Canvas
         dpr={liteFx || isSmallScreen ? 1 : [1, 1.5]}
         frameloop={hidden ? 'demand' : 'always'}
-        eventSource={eventSource || undefined}
         camera={{ position: [0, 0, initialCameraZ], fov: initialFov }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
-        <Scene
-          activeSection={activeSection}
-          mouseRef={mouseRef}
-          liteFx={liteFx}
-          onObjectActivate={onObjectActivate}
-        />
+        <Scene activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />
       </Canvas>
     </WebGLErrorBoundary>
   )
