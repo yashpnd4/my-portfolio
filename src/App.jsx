@@ -6,21 +6,13 @@ import Projects from './components/Projects'
 import About from './components/About'
 import Testimonials from './components/Testimonials'
 import Contact from './components/Contact'
-import Experience from './components/Experience'
-import Skills from './components/Skills'
-import CaseStudies from './components/CaseStudies'
-import Blog from './components/Blog'
 
-const SECTIONS = ['home', 'services', 'projects', 'about', 'experience', 'skills', 'case-studies', 'blog', 'testimonials', 'contact']
+const SECTIONS = ['home', 'services', 'projects', 'about', 'testimonials', 'contact']
 const LABELS = {
   home: 'Home',
   services: 'Services',
   projects: 'Projects',
   about: 'About',
-  experience: 'Experience',
-  skills: 'Skills',
-  caseStudies: 'Case Studies',
-  blog: 'Notes',
   testimonials: 'Journey',
   contact: 'Contact'
 }
@@ -30,10 +22,6 @@ const SECTION_COMPONENTS = {
   services: Services,
   projects: Projects,
   about: About,
-  experience: Experience,
-  skills: Skills,
-  'case-studies': CaseStudies,
-  blog: Blog,
   testimonials: Testimonials,
   contact: Contact
 }
