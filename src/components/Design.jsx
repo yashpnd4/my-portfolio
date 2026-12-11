@@ -10,8 +10,8 @@ export default function Design() {
       <div className="project-grid">
         {DESIGN_WORK.map((piece) => (
           <article key={piece.title} className="project-card design-card reveal-zoom">
-            <div className="design-visual" style={{ background: piece.gradient }} aria-hidden="true">
-              <span>◇</span>
+            <div className="design-visual">
+              <img src={piece.image} alt={piece.alt} loading="lazy" decoding="async" />
             </div>
             <h3 className="project-title">{piece.title}</h3>
             <p className="project-desc">{piece.desc}</p>

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">Immersive portfolio interface concept</title>
+  <desc id="desc">A dark browser window containing a glowing orb, headline lines, and content cards.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#171233"/>
+      <stop offset="0.55" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#2b1140"/>
+    </linearGradient>
+    <radialGradient id="orb" cx="35%" cy="30%" r="75%">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.28" stop-color="#c4b5fd"/>
+      <stop offset="0.62" stop-color="#7c3aed"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </radialGradient>
+    <linearGradient id="bar" x1="0" x2="1">
+      <stop offset="0" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#bg)"/>
+  <circle cx="650" cy="70" r="150" fill="#8b5cf6" opacity="0.16"/>
+  <circle cx="90" cy="450" r="130" fill="#06b6d4" opacity="0.12"/>
+  <rect x="70" y="52" width="660" height="416" rx="30" fill="#0d111d" stroke="#ffffff" stroke-opacity="0.18" stroke-width="2"/>
+  <rect x="70" y="52" width="660" height="54" rx="30" fill="#ffffff" opacity="0.05"/>
+  <circle cx="105" cy="79" r="7" fill="#f43f5e"/>
+  <circle cx="131" cy="79" r="7" fill="#f59e0b"/>
+  <circle cx="157" cy="79" r="7" fill="#10b981"/>
+  <rect x="205" y="68" width="300" height="22" rx="11" fill="#ffffff" opacity="0.09"/>
+  <rect x="98" y="142" width="118" height="26" rx="13" fill="#8b5cf6" opacity="0.75"/>
+  <rect x="98" y="190" width="330" height="34" rx="9" fill="#ffffff" opacity="0.88"/>
+  <rect x="98" y="236" width="260" height="34" rx="9" fill="#ffffff" opacity="0.62"/>
+  <rect x="98" y="292" width="300" height="13" rx="6.5" fill="#ffffff" opacity="0.32"/>
+  <rect x="98" y="316" width="240" height="13" rx="6.5" fill="#ffffff" opacity="0.2"/>
+  <rect x="98" y="360" width="150" height="42" rx="21" fill="url(#bar)"/>
+  <rect x="266" y="360" width="130" height="42" rx="21" fill="none" stroke="#ffffff" stroke-opacity="0.35" stroke-width="2"/>
+  <circle cx="570" cy="248" r="112" fill="url(#orb)" opacity="0.95"/>
+  <circle cx="570" cy="248" r="142" fill="none" stroke="#a855f7" stroke-opacity="0.45" stroke-width="2"/>
+  <path d="M458 248h224M570 136v224" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="98" y="426" width="176" height="26" rx="13" fill="#ffffff" opacity="0.08"/>
+  <rect x="292" y="426" width="176" height="26" rx="13" fill="#ffffff" opacity="0.08"/>
+  <rect x="486" y="426" width="176" height="26" rx="13" fill="#ffffff" opacity="0.08"/>
+</svg>

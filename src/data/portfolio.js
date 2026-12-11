@@ -256,19 +256,22 @@ export const DESIGN_WORK = [
     title: 'Immersive portfolio system',
     desc: 'A dark, full-screen interface where WebGL, glass cards, and motion share one visual language.',
     tags: ['UI concept', 'React', 'Three.js'],
-    gradient: 'radial-gradient(circle at 25% 20%, #8b5cf6 0, transparent 42%), radial-gradient(circle at 80% 75%, #ec4899 0, transparent 45%), linear-gradient(135deg, #111827, #312e81)'
+    image: '/images/design-portfolio.svg',
+    alt: 'Dark portfolio browser interface with a glowing purple orb and content cards'
   },
   {
     title: 'AI/ML roadmap interface',
-    desc: 'A draggable learning map with zoom, stage navigation, detail panels, and saved progress.',
+    desc: 'A scrollable learning path with stage navigation, topic details, and saved progress.',
     tags: ['UX', 'Canvas', 'LocalStorage'],
-    gradient: 'radial-gradient(circle at 15% 80%, #06b6d4 0, transparent 40%), radial-gradient(circle at 85% 15%, #8b5cf6 0, transparent 45%), linear-gradient(135deg, #0f172a, #164e63)'
+    image: '/images/design-roadmap.svg',
+    alt: 'Connected AI and machine learning roadmap nodes inside a mobile interface'
   },
   {
     title: 'Shader lab visuals',
-    desc: 'Noise displacement, fresnel glow, and orbit studies tuned to stay smooth on modest hardware.',
+    desc: 'Noise displacement, fresnel glow, and flowing wave studies tuned to stay smooth on modest hardware.',
     tags: ['Graphics', 'GLSL', 'WebGL'],
-    gradient: 'radial-gradient(circle at 50% 45%, #f59e0b 0, transparent 34%), radial-gradient(circle at 82% 20%, #ef4444 0, transparent 42%), linear-gradient(135deg, #111827, #4c1d95)'
+    image: '/images/design-shaders.svg',
+    alt: 'Glowing orange, red, and purple shader waves around a bright centre'
   }
 ]
 

@@ -16,6 +16,10 @@ export default function Testimonials() {
     }
   })
 
+  const [compact, setCompact] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(max-width: 900px)').matches
+  )
+
   const canvasRef = useRef(null)
   const worldRef = useRef(null)
   const branchRefs = useRef({})
@@ -51,12 +55,17 @@ export default function Testimonials() {
     rafRef.current = 0
     const world = worldRef.current
     if (!world) return
+    if (compact) {
+      world.style.transition = 'none'
+      world.style.transform = 'none'
+      return
+    }
     const { x, y, zoom } = transformRef.current
     world.style.transition = animate
       ? 'transform 0.28s cubic-bezier(0.22, 1, 0.36, 1)'
       : 'none'
     world.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${zoom})`
-  }, [])
+  }, [compact])
 
   const scheduleTransform = useCallback(
     (animate = false) => {
@@ -73,12 +82,23 @@ export default function Testimonials() {
   )
 
   useEffect(() => {
+    applyTransform(false)
+  }, [compact, applyTransform])
+
+  useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(completed))
     } catch {
       // ignore storage errors
     }
   }, [completed])
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 900px)')
+    const onChange = (e) => setCompact(e.matches)
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
 
   useEffect(() => {
     return () => {
@@ -94,6 +114,7 @@ export default function Testimonials() {
     if (!el) return
 
     const onWheel = (e) => {
+      if (compact) return
       if (e.target.closest('.mm-detail')) return
 
       const state = transformRef.current
@@ -137,10 +158,11 @@ export default function Testimonials() {
 
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
-  }, [clampPan, scheduleTransform])
+  }, [clampPan, scheduleTransform, compact])
 
   // Drag-to-pan anywhere on canvas (including starting on nodes, distinguishing tap vs drag)
   const onPointerDown = (e) => {
+    if (compact) return
     if (e.button !== 0 && e.pointerType === 'mouse') return
     if (e.target.closest('.mm-detail, .mm-controls, .mm-stage-nav')) return
     suppressClickRef.current = false
@@ -155,6 +177,7 @@ export default function Testimonials() {
   }
 
   const onPointerMove = (e) => {
+    if (compact) return
     const drag = dragRef.current
     if (!drag) return
     const dx = e.clientX - drag.sx
@@ -176,6 +199,11 @@ export default function Testimonials() {
   }
 
   const endDrag = (e) => {
+    if (compact) {
+      dragRef.current = null
+      canvasRef.current?.classList.remove('is-dragging')
+      return
+    }
     const drag = dragRef.current
     if (!drag) return
     dragRef.current = null
@@ -198,6 +226,7 @@ export default function Testimonials() {
   }
 
   const zoomBy = (delta) => {
+    if (compact) return
     const el = canvasRef.current
     const state = transformRef.current
     const oldZoom = state.zoom
@@ -212,6 +241,7 @@ export default function Testimonials() {
   }
 
   const reset = () => {
+    if (compact) return
     transformRef.current = { x: 0, y: 0, zoom: 1 }
     setZoomPct(100)
     scheduleTransform(true)
@@ -220,6 +250,17 @@ export default function Testimonials() {
   const jumpToStage = (stageId) => {
     const branch = branchRefs.current[stageId]
     if (!branch) return
+    if (compact) {
+      const canvas = canvasRef.current
+      const world = worldRef.current
+      if (canvas && world) {
+        canvas.scrollTo({
+          top: Math.max(0, world.offsetTop + branch.offsetTop - 76),
+          behavior: 'smooth'
+        })
+      }
+      return
+    }
     const zoom = transformRef.current.zoom
     const targetY = -(branch.offsetTop - 20) * zoom
     const clamped = clampPan(0, targetY, zoom)
@@ -243,8 +284,9 @@ export default function Testimonials() {
         <div>
           <h2 className="section-title">My AI/ML Journey</h2>
           <p className="section-lead journey-lead">
-            The full path — from Python basics to running and managing LLMs.
-            Tap a node for free resources · drag to pan · scroll stages · Ctrl+scroll or +/− to zoom.
+            {compact
+              ? 'Scroll through each stage, tap any topic to open its details and a free resource, then mark it as learned.'
+              : 'The full path — from Python basics to running and managing LLMs. Tap a node for free resources · drag to pan · scroll stages · Ctrl+scroll or +/− to zoom.'}
           </p>
         </div>
         <div className="journey-meta">
@@ -254,8 +296,12 @@ export default function Testimonials() {
         </div>
       </div>
 
+      <div className="journey-progress" aria-hidden="true">
+        <span style={{ width: `${TOTAL_TOPICS ? Math.round((completed.length / TOTAL_TOPICS) * 100) : 0}%` }} />
+      </div>
+
       <div
-        className="mm-canvas"
+        className={`mm-canvas ${compact ? 'mm-canvas--scroll' : ''}`}
         ref={canvasRef}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -347,12 +393,14 @@ export default function Testimonials() {
           </div>
         )}
 
-        <div className="mm-controls">
-          <button type="button" onClick={() => zoomBy(0.15)} aria-label="Zoom in">+</button>
-          <span className="mm-zoom-label">{zoomPct}%</span>
-          <button type="button" onClick={() => zoomBy(-0.15)} aria-label="Zoom out">−</button>
-          <button type="button" onClick={reset}>Reset</button>
-        </div>
+        {!compact && (
+          <div className="mm-controls">
+            <button type="button" onClick={() => zoomBy(0.15)} aria-label="Zoom in">+</button>
+            <span className="mm-zoom-label">{zoomPct}%</span>
+            <button type="button" onClick={() => zoomBy(-0.15)} aria-label="Zoom out">−</button>
+            <button type="button" onClick={reset}>Reset</button>
+          </div>
+        )}
       </div>
     </div>
   )

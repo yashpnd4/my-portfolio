@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 520" role="img" aria-labelledby="title desc">
+  <title id="title">AI ML roadmap interface concept</title>
+  <desc id="desc">A learning path with connected topic nodes and a detail panel.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#082f3a"/>
+      <stop offset="0.55" stop-color="#0b1020"/>
+      <stop offset="1" stop-color="#172554"/>
+    </linearGradient>
+    <linearGradient id="path" x1="0" x2="1">
+      <stop offset="0" stop-color="#06b6d4"/>
+      <stop offset="0.55" stop-color="#8b5cf6"/>
+      <stop offset="1" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="520" fill="url(#bg)"/>
+  <circle cx="120" cy="90" r="140" fill="#06b6d4" opacity="0.13"/>
+  <circle cx="700" cy="440" r="160" fill="#8b5cf6" opacity="0.15"/>
+  <rect x="62" y="52" width="500" height="416" rx="30" fill="#0d111d" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>
+  <rect x="92" y="82" width="180" height="28" rx="14" fill="#06b6d4" opacity="0.78"/>
+  <rect x="92" y="124" width="270" height="24" rx="8" fill="#ffffff" opacity="0.85"/>
+  <rect x="92" y="158" width="210" height="13" rx="6.5" fill="#ffffff" opacity="0.3"/>
+  <path d="M130 250 C230 190, 300 300, 410 245 S520 190, 540 250" fill="none" stroke="url(#path)" stroke-width="8" stroke-linecap="round"/>
+  <path d="M130 360 C240 310, 330 410, 450 345" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="130" cy="250" r="24" fill="#06b6d4" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="300" cy="270" r="20" fill="#8b5cf6" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="460" cy="235" r="24" fill="#ec4899" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="130" cy="360" r="17" fill="#10b981" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="300" cy="375" r="17" fill="#f59e0b" stroke="#ffffff" stroke-width="4"/>
+  <circle cx="450" cy="345" r="17" fill="#ffffff" stroke="#ffffff" stroke-width="4"/>
+  <rect x="92" y="410" width="390" height="34" rx="17" fill="#ffffff" opacity="0.08"/>
+  <rect x="592" y="82" width="146" height="356" rx="24" fill="#ffffff" opacity="0.07" stroke="#ffffff" stroke-opacity="0.16" stroke-width="2"/>
+  <circle cx="665" cy="150" r="34" fill="#8b5cf6"/>
+  <rect x="618" y="210" width="94" height="18" rx="9" fill="#ffffff" opacity="0.75"/>
+  <rect x="618" y="242" width="94" height="13" rx="6.5" fill="#ffffff" opacity="0.3"/>
+  <rect x="618" y="264" width="74" height="13" rx="6.5" fill="#ffffff" opacity="0.22"/>
+  <rect x="618" y="342" width="94" height="42" rx="21" fill="#06b6d4"/>
+  <rect x="618" y="398" width="94" height="24" rx="12" fill="#ffffff" opacity="0.12"/>
+</svg>

@@ -57,11 +57,15 @@ export default function App() {
   const [liteFx, setLiteFx] = useState(getInitialLiteFx)
   const [navOpen, setNavOpen] = useState(false)
   const [enteringSection, setEnteringSection] = useState(false)
+  const [domain, setDomain] = useState(null)
+  const [canvasEventSource, setCanvasEventSource] = useState(null)
 
   const sectionIndex = useRef(SECTIONS.indexOf(activeSection))
   const wheelLock = useRef(false)
   const touchStartY = useRef(null)
   const mouseRef = useRef({ x: 0, y: 0 })
+  const overlayRef = useRef(null)
+  const domainTimersRef = useRef([])
   const reduceMotion = useRef(prefersReducedMotion())
 
   const goTo = useCallback((s) => {
@@ -89,6 +93,19 @@ export default function App() {
     if (navOpen) setNavOpen(false)
   }, [navOpen])
 
+  const activateDomain = useCallback((target, label) => {
+    if (domain || !SECTIONS.includes(target)) return
+    setDomain({ target, label })
+    const timers = domainTimersRef.current
+    if (reduceMotion.current) {
+      timers.push(setTimeout(() => goTo(target), 120))
+      timers.push(setTimeout(() => setDomain(null), 280))
+      return
+    }
+    timers.push(setTimeout(() => goTo(target), 720))
+    timers.push(setTimeout(() => setDomain(null), 1500))
+  }, [domain, goTo])
+
   const toggleLiteFx = () => {
     setLiteFx((prev) => {
       const next = !prev
@@ -97,11 +114,20 @@ export default function App() {
     })
   }
 
-  // Fast, smooth rAF loader (~550ms) with fade-out
+  // Let the WebGL canvas receive pointer coordinates through the UI overlay.
+  // The active section covers the canvas visually, so without this the 3D
+  // objects could not be tapped even though they are visible.
+  useEffect(() => {
+    setCanvasEventSource(overlayRef.current || document.querySelector('.ui-overlay'))
+    const timers = domainTimersRef.current
+    return () => timers.forEach((timer) => clearTimeout(timer))
+  }, [])
+
+  // Fast, smooth rAF loader (~300ms) with fade-out
   useEffect(() => {
     let rafId = 0
     const start = performance.now()
-    const duration = 550
+    const duration = 300
 
     const tick = (now) => {
       const elapsed = now - start
@@ -111,7 +137,7 @@ export default function App() {
         rafId = requestAnimationFrame(tick)
       } else {
         setLoaderDone(true)
-        setTimeout(() => setLoading(false), 260)
+        setTimeout(() => setLoading(false), 140)
       }
     }
 
@@ -121,7 +147,7 @@ export default function App() {
 
   // Reset entrance flag after section mounts so stagger can run
   useEffect(() => {
-    const id = setTimeout(() => setEnteringSection(false), 700)
+    const id = setTimeout(() => setEnteringSection(false), 450)
     return () => clearTimeout(id)
   }, [activeSection])
 
@@ -131,7 +157,7 @@ export default function App() {
 
     let lockTimer
     const onWheel = (e) => {
-      if (e.target.closest && e.target.closest('.mm-detail, .faq__a, textarea, .section:not(.active)')) return
+      if (e.target.closest && e.target.closest('.mm-canvas, .mm-detail, .faq__a, textarea, .section:not(.active)')) return
       if (Math.abs(e.deltaY) < 16) return
 
       const activeEl = document.querySelector('.section.active')
@@ -147,7 +173,7 @@ export default function App() {
       clearTimeout(lockTimer)
       lockTimer = setTimeout(() => {
         wheelLock.current = false
-      }, 480)
+      }, 300)
     }
 
     const onKey = (e) => {
@@ -167,7 +193,7 @@ export default function App() {
       if (touchStartY.current === null) return
       const dy = touchStartY.current - e.changedTouches[0].clientY
       touchStartY.current = null
-      if (Math.abs(dy) < 55) return
+      if (Math.abs(dy) < 48) return
 
       const activeEl = document.querySelector('.section.active')
       if (activeEl && activeEl.scrollHeight > activeEl.clientHeight + 4) {
@@ -258,8 +284,28 @@ export default function App() {
         </div>
       )}
 
+      {domain && (
+        <div className="domain-overlay" role="status" aria-live="polite">
+          <div className="domain-overlay__void" aria-hidden="true" />
+          <div className="domain-overlay__ring domain-overlay__ring--one" aria-hidden="true" />
+          <div className="domain-overlay__ring domain-overlay__ring--two" aria-hidden="true" />
+          <div className="domain-overlay__ring domain-overlay__ring--three" aria-hidden="true" />
+          <div className="domain-overlay__content">
+            <p className="domain-overlay__kicker">Opening a new space</p>
+            <h2>Domain Expansion</h2>
+            <p>Entering {domain.label}…</p>
+          </div>
+        </div>
+      )}
+
       <div className={`canvas-container ${navOpen ? 'canvas--locked' : ''}`}>
-        <SceneCanvas activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />
+        <SceneCanvas
+          activeSection={activeSection}
+          mouseRef={mouseRef}
+          liteFx={liteFx}
+          eventSource={canvasEventSource}
+          onObjectActivate={activateDomain}
+        />
       </div>
 
       <div className="progress-track">
@@ -329,19 +375,7 @@ export default function App() {
         <div className="side-line" />
       </div>
 
-      <div className="section-indicator">
-        {SECTIONS.map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-label={`Go to ${LABELS[s]}`}
-            className={`dot ${activeSection === s ? 'active' : ''}`}
-            onClick={() => goTo(s)}
-          />
-        ))}
-      </div>
-
-      <div className="ui-overlay">
+      <div className="ui-overlay" ref={overlayRef}>
         {SECTIONS.map((s) => {
           const Cmp = SECTION_COMPONENTS[s]
           return (
