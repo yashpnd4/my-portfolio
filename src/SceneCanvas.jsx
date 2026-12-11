@@ -23,6 +23,13 @@ export default function SceneCanvas({ activeSection, mouseRef, liteFx }) {
   const [hidden, setHidden] = useState(
     typeof document !== 'undefined' ? document.hidden : false
   )
+  const aspect =
+    typeof window !== 'undefined' && window.innerHeight > 0
+      ? window.innerWidth / window.innerHeight
+      : 1.6
+  const isSmallScreen = typeof window !== 'undefined' && window.innerWidth < 640
+  const initialCameraZ = aspect < 0.65 ? 13.5 : aspect < 0.9 ? 11.5 : aspect < 1.25 ? 9.5 : 8
+  const initialFov = aspect < 0.65 ? 58 : aspect < 0.9 ? 54 : 50
 
   useEffect(() => {
     const onVis = () => setHidden(document.hidden)
@@ -33,9 +40,9 @@ export default function SceneCanvas({ activeSection, mouseRef, liteFx }) {
   return (
     <WebGLErrorBoundary>
       <Canvas
-        dpr={liteFx ? 1 : [1, 1.25]}
+        dpr={liteFx || isSmallScreen ? 1 : [1, 1.5]}
         frameloop={hidden ? 'demand' : 'always'}
-        camera={{ position: [0, 0, 8], fov: 50 }}
+        camera={{ position: [0, 0, initialCameraZ], fov: initialFov }}
         gl={{ antialias: false, powerPreference: 'high-performance' }}
       >
         <Scene activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />

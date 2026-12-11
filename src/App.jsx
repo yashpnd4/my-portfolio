@@ -4,15 +4,21 @@ import Hero from './components/Hero'
 import Services from './components/Services'
 import Projects from './components/Projects'
 import About from './components/About'
+import Actions from './components/Actions'
+import Reflections from './components/Reflections'
+import Design from './components/Design'
 import Testimonials from './components/Testimonials'
 import Contact from './components/Contact'
 
-const SECTIONS = ['home', 'services', 'projects', 'about', 'testimonials', 'contact']
+const SECTIONS = ['home', 'services', 'projects', 'about', 'actions', 'reflections', 'design', 'testimonials', 'contact']
 const LABELS = {
   home: 'Home',
   services: 'Services',
   projects: 'Projects',
   about: 'About',
+  actions: 'Actions',
+  reflections: 'Reflections',
+  design: 'Design',
   testimonials: 'Journey',
   contact: 'Contact'
 }
@@ -22,6 +28,9 @@ const SECTION_COMPONENTS = {
   services: Services,
   projects: Projects,
   about: About,
+  actions: Actions,
+  reflections: Reflections,
+  design: Design,
   testimonials: Testimonials,
   contact: Contact
 }
@@ -53,7 +62,6 @@ export default function App() {
   const wheelLock = useRef(false)
   const touchStartY = useRef(null)
   const mouseRef = useRef({ x: 0, y: 0 })
-  const revealObserver = useRef(null)
   const reduceMotion = useRef(prefersReducedMotion())
 
   const goTo = useCallback((s) => {
@@ -202,27 +210,39 @@ export default function App() {
     return () => mq.removeEventListener('change', handler)
   }, [])
 
-  // IntersectionObserver scroll-reveal for .reveal / .reveal-stagger items
+  // Reveal animations inside the active full-screen section. The section itself
+  // handles the top-level stagger in CSS; this observer animates nested reveals.
   useEffect(() => {
+    if (loading) return
+
+    const activeSectionEl = document.querySelector('.section.active')
+    if (!activeSectionEl) return
+    activeSectionEl.scrollTo({ top: 0 })
+
+    const targets = activeSectionEl.querySelectorAll(
+      '.reveal, .reveal-left, .reveal-right, .reveal-scale, .reveal-zoom, .reveal-rotate'
+    )
+    if (!targets.length) return
+
     if (reduceMotion.current) {
-      document.querySelectorAll('.reveal, .reveal-stagger > *').forEach((el) => {
-        el.classList.add('active')
-        el.style.opacity = '1'
-        el.style.transform = 'none'
-      })
+      targets.forEach((el) => el.classList.add('active'))
       return
     }
-    revealObserver.current = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
-          entry.target.classList.add('active')
-        }
-      })
-    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
-    return () => {
-      if (revealObserver.current) revealObserver.current.disconnect()
-    }
-  }, [reduceMotion.current])
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('active')
+            observer.unobserve(entry.target)
+          }
+        })
+      },
+      { threshold: 0.08, root: activeSectionEl, rootMargin: '0px 0px -4% 0px' }
+    )
+    targets.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [activeSection, loading])
 
   const sectionProgress = (SECTIONS.indexOf(activeSection) / (SECTIONS.length - 1)) * 100
 
@@ -250,7 +270,7 @@ export default function App() {
         <button type="button" className="nav-logo" onClick={() => goTo('home')}>
           ◇ YASH PANDEY
         </button>
-        <button type="button" className="nav-toggle" aria-label="Open menu" onClick={() => setNavOpen(true)}>
+        <button type="button" className="nav-toggle" aria-label="Open menu" aria-expanded={navOpen} onClick={() => setNavOpen(true)}>
           <span /><span /><span />
         </button>
         <div className="nav-links">

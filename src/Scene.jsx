@@ -122,8 +122,20 @@ const GradientPlane = memo(function GradientPlane({ c1, c2, c3 }) {
     c2: { value: new THREE.Color(c2) },
     c3: { value: new THREE.Color(c3) }
   }), [])
-  useFrame((state) => {
+  const targets = useMemo(() => ({
+    c1: new THREE.Color(c1),
+    c2: new THREE.Color(c2),
+    c3: new THREE.Color(c3)
+  }), [])
+  useFrame((state, delta) => {
+    const t = Math.min(delta, 0.05) * 3
     uniforms.uTime.value = state.clock.elapsedTime
+    targets.c1.set(c1)
+    targets.c2.set(c2)
+    targets.c3.set(c3)
+    uniforms.c1.value.lerp(targets.c1, t)
+    uniforms.c2.value.lerp(targets.c2, t)
+    uniforms.c3.value.lerp(targets.c3, t)
     if (ref.current) ref.current.rotation.y = state.clock.elapsedTime * 0.05
   })
   return (
@@ -210,6 +222,26 @@ const Constellation = memo(function Constellation({ color }) {
     return new Float32Array(segs)
   }, [positions, count, reach])
 
+  const geometry = useMemo(() => {
+    const geo = new THREE.BufferGeometry()
+    geo.setAttribute('position', new THREE.BufferAttribute(segments, 3))
+    return geo
+  }, [segments])
+  const material = useMemo(
+    () => new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.18 }),
+    // Color is updated separately below so the material instance stays stable.
+    []
+  )
+
+  useEffect(() => {
+    material.color.set(color)
+  }, [color, material])
+
+  useEffect(() => () => {
+    geometry.dispose()
+    material.dispose()
+  }, [geometry, material])
+
   useFrame((state) => {
     if (ref.current) {
       ref.current.rotation.y = state.clock.elapsedTime * 0.04
@@ -218,16 +250,7 @@ const Constellation = memo(function Constellation({ color }) {
   })
 
   return (
-    <mesh ref={ref} frustumCulled={false}>
-      <lineSegmentsGeometry attributes={{ position: segments }}/>
-      <lineMaterial
-        vertexColors
-        transparent
-        linewidth={1.5}
-        opacity={0.18}
-        color={color}
-      />
-    </mesh>
+    <lineSegments ref={ref} geometry={geometry} material={material} frustumCulled={false} />
   )
 })
 
@@ -269,18 +292,18 @@ const ParticleField = memo(function ParticleField() {
 // ==================== NEW ENHANCED OBJECTS ====================
 
 // Glowing energy ring system
-const EnergyRing = memo(function EnergyRing({ color, speed = 1, radius = 2 }) {
+const EnergyRing = memo(function EnergyRing({ color, speed = 1, radius = 2, position = [0, 0, 0] }) {
   const ref = useRef()
   useFrame((state) => {
     const t = state.clock.elapsedTime * speed
     if (ref.current) {
       ref.current.rotation.x = t * 0.5
       ref.current.rotation.z = t * 0.3
-      ref.current.position.y = Math.sin(t * 0.5) * 0.5
+      ref.current.position.y = position[1] + Math.sin(t * 0.5) * 0.5
     }
   })
   return (
-    <group ref={ref}>
+    <group ref={ref} position={position}>
       {[0, 1, 2].map((i) => (
         <Ring key={i} args={[radius * 0.8, radius * 0.85, 64]}
           position={[0, i * 0.3, 0]}
@@ -306,7 +329,7 @@ const CrystalShard = memo(function CrystalShard({ position, color, speed = 1 }) 
   useFrame((state) => {
     const t = state.clock.elapsedTime * speed
     if (ref.current) {
-      ref.current.position.y = Math.sin(t) * 0.3
+      ref.current.position.y = position[1] + Math.sin(t) * 0.3
       ref.current.rotation.y = t * 0.5
       ref.current.rotation.x = t * 0.3
     }
@@ -325,7 +348,8 @@ const DataNode = memo(function DataNode({ position, color, pulse = 1 }) {
   useFrame((state) => {
     const t = state.clock.elapsedTime * pulse
     if (ref.current) {
-      ref.current.scale.setScalar(1 + Math.sin(t) * 0.2)
+      const base = 0.3
+      ref.current.scale.setScalar(base * (1 + Math.sin(t) * 0.2))
     }
   })
   return (
@@ -367,7 +391,7 @@ const PolyhedronFloat = memo(function PolyhedronFloat({ position, color, speed =
   useFrame((state) => {
     const t = state.clock.elapsedTime * speed
     if (ref.current) {
-      ref.current.position.y = Math.cos(t * 0.7) * 0.4
+      ref.current.position.y = position[1] + Math.cos(t * 0.7) * 0.4
       ref.current.rotation.x = t * 0.4
       ref.current.rotation.y = t * 0.6
       ref.current.rotation.z = t * 0.2
@@ -465,20 +489,34 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
     const dt = Math.min(delta, 0.05)
+    const camera = state.camera
+    const aspect = state.size.width / Math.max(state.size.height, 1)
+
+    // Portrait phones have a very narrow horizontal field of view at the
+    // desktop camera distance, which crops most floating objects. Pull the
+    // camera back (and widen it slightly) according to the live aspect ratio.
+    const targetZ = aspect < 0.65 ? 13.5 : aspect < 0.9 ? 11.5 : aspect < 1.25 ? 9.5 : 8
+    const targetFov = aspect < 0.65 ? 58 : aspect < 0.9 ? 54 : 50
+    const cameraLerp = Math.min(1, dt * 4)
+    camera.position.z += (targetZ - camera.position.z) * cameraLerp
+    if ('fov' in camera && Math.abs(camera.fov - targetFov) > 0.1) {
+      camera.fov = targetFov
+      camera.updateProjectionMatrix()
+    }
 
     if (groupRef.current) {
       groupRef.current.rotation.y = Math.sin(t * 0.2) * 0.3
       groupRef.current.rotation.x = Math.cos(t * 0.15) * 0.1
     }
 
-    if (mouseRef?.current) {
-      const targetX = mouseRef.current.x * 0.5
-      const targetY = mouseRef.current.y * 0.3
-      const lerpFactor = Math.min(1, dt * 3.5)
-      state.camera.position.x += (targetX - state.camera.position.x) * lerpFactor
-      state.camera.position.y += (targetY - state.camera.position.y) * lerpFactor
-      state.camera.lookAt(0, 0, 0)
-    }
+    const mouseX = mouseRef?.current?.x || 0
+    const mouseY = mouseRef?.current?.y || 0
+    const targetX = mouseX * 0.5
+    const targetY = mouseY * 0.3
+    const lerpFactor = Math.min(1, dt * 3.5)
+    camera.position.x += (targetX - camera.position.x) * lerpFactor
+    camera.position.y += (targetY - camera.position.y) * lerpFactor
+    camera.lookAt(0, 0, 0)
   })
 
   const colors = COLOR_MAP[activeSection] || COLOR_MAP.home
@@ -491,7 +529,7 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
   return (
     <>
       <color attach="background" args={['#0a0a0f']} />
-      <fog attach="fog" args={['#0a0a0f', 8, 25]} />
+      <fog attach="fog" args={['#0a0a0f', 12, 38]} />
 
       <ambientLight intensity={0.3} />
       <pointLight position={[10, 10, 10]} intensity={1.5} color={colors[0]} />

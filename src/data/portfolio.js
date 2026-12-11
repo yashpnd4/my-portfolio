@@ -206,6 +206,72 @@ export const FAQS = [
   }
 ]
 
+export const ACTIONS = [
+  {
+    icon: '▲',
+    title: 'Building in public',
+    desc: 'Shipping small React, Three.js, and Python experiments instead of staying in tutorial loops.',
+    meta: 'Daily practice'
+  },
+  {
+    icon: '⬢',
+    title: 'Learning AI/ML',
+    desc: 'Working through the roadmap from Python and data handling to models I can actually deploy.',
+    meta: 'Current focus'
+  },
+  {
+    icon: '✦',
+    title: 'Open to collaborate',
+    desc: 'Happy to join student hackathons, open-source practice builds, and study projects.',
+    meta: 'Let’s build'
+  }
+]
+
+export const REFLECTIONS = [
+  {
+    date: 'Dec 2026',
+    read: '4 min',
+    title: 'Why I stopped tutorial looping',
+    excerpt: 'Shipping tiny, imperfect projects taught me more than watching another perfect tutorial ever did.',
+    tags: ['mindset', 'learning', 'webdev']
+  },
+  {
+    date: 'Nov 2026',
+    read: '6 min',
+    title: 'Designing 3D for mobile first',
+    excerpt: 'Camera framing, pixel ratio, and touch targets matter as much as the shader itself on a phone.',
+    tags: ['threejs', 'mobile', 'performance']
+  },
+  {
+    date: 'Oct 2026',
+    read: '8 min',
+    title: 'My first local LLM experiments',
+    excerpt: 'Running quantized models locally showed me the gap between demos and reliable AI products.',
+    tags: ['llm', 'python', 'mlops']
+  }
+]
+
+export const DESIGN_WORK = [
+  {
+    title: 'Immersive portfolio system',
+    desc: 'A dark, full-screen interface where WebGL, glass cards, and motion share one visual language.',
+    tags: ['UI concept', 'React', 'Three.js'],
+    gradient: 'radial-gradient(circle at 25% 20%, #8b5cf6 0, transparent 42%), radial-gradient(circle at 80% 75%, #ec4899 0, transparent 45%), linear-gradient(135deg, #111827, #312e81)'
+  },
+  {
+    title: 'AI/ML roadmap interface',
+    desc: 'A draggable learning map with zoom, stage navigation, detail panels, and saved progress.',
+    tags: ['UX', 'Canvas', 'LocalStorage'],
+    gradient: 'radial-gradient(circle at 15% 80%, #06b6d4 0, transparent 40%), radial-gradient(circle at 85% 15%, #8b5cf6 0, transparent 45%), linear-gradient(135deg, #0f172a, #164e63)'
+  },
+  {
+    title: 'Shader lab visuals',
+    desc: 'Noise displacement, fresnel glow, and orbit studies tuned to stay smooth on modest hardware.',
+    tags: ['Graphics', 'GLSL', 'WebGL'],
+    gradient: 'radial-gradient(circle at 50% 45%, #f59e0b 0, transparent 34%), radial-gradient(circle at 82% 20%, #ef4444 0, transparent 42%), linear-gradient(135deg, #111827, #4c1d95)'
+  }
+]
+
 export const EXPERIENCE = [
   {
     year: '2026',

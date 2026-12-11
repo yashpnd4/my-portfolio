@@ -9,10 +9,10 @@ export default function Services() {
 
       <div className="card-grid">
         {CAPABILITIES.map((c) => (
-          <div key={c.title} className="service-card">
-            <div className="service-card__icon" aria-hidden>{c.icon}</div>
-            <div className="service-card__title">{c.title}</div>
-            <div className="service-card__desc">{c.desc}</div>
+          <div key={c.title} className="glass-card service-card reveal-zoom">
+            <div className="glass-card__icon service-card__icon" aria-hidden>{c.icon}</div>
+            <div className="glass-card__title service-card__title">{c.title}</div>
+            <div className="glass-card__desc service-card__desc">{c.desc}</div>
           </div>
         ))}
       </div>
