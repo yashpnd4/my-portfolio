@@ -1,8 +1,9 @@
 import React, { useRef, useMemo, memo } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Float, Sphere, Box, Torus, Points, PointMaterial } from '@react-three/drei'
+import { Float, Sphere, Box, Torus, Points, PointMaterial, Ring } from '@react-three/drei'
 import * as THREE from 'three'
-import { EffectComposer, Bloom, Noise, Vignette } from '@react-three/postprocessing'
+import { EffectComposer, Bloom, ChromaticAberration, Glitch, Noise, Vignette } from '@react-three/postprocessing'
+import { GlitchMode } from 'postprocessing'
 
 // Custom shader for the main morphing iridescent sphere
 const vertexShader = `
@@ -222,6 +223,50 @@ const ParticleField = memo(function ParticleField() {
   )
 })
 
+// Yellow glowing halo ring
+const HaloRing = memo(function HaloRing({ color, speed = 1, radius = 3 }) {
+  const ref = useRef()
+  useFrame((state) => {
+    const t = state.clock.elapsedTime * speed
+    if (ref.current) {
+      ref.current.rotation.x = Math.sin(t * 0.3) * 0.2
+      ref.current.rotation.y = t * 0.15
+      ref.current.rotation.z = Math.cos(t * 0.25) * 0.15
+      ref.current.position.y = Math.sin(t * 0.4) * 0.5
+    }
+  })
+  return (
+    <group ref={ref}>
+      <Ring
+        args={[radius * 0.9, radius * 0.95, 64]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={3}
+          transparent
+          opacity={0.6}
+          side="double"
+        />
+      </Ring>
+      <Ring
+        args={[radius * 0.96, radius * 1.04, 64]}
+        rotation={[Math.PI / 2, 0, 0]}
+      >
+        <meshStandardMaterial
+          color={color}
+          emissive={color}
+          emissiveIntensity={2}
+          transparent
+          opacity={0.3}
+          side="double"
+        />
+      </Ring>
+    </group>
+  )
+})
+
 const COLOR_MAP = {
   home: ['#6366f1', '#a855f7'],
   services: ['#8b5cf6', '#06b6d4'],
@@ -263,7 +308,7 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
     const mouseY = mouseRef?.current?.y || 0
     const targetX = mouseX * 0.5
     const targetY = mouseY * 0.3
-    const lerpFactor = Math.min(1, dt * 3.5)
+    const lerpFactor = Math.min(1, dt * 12)
     camera.position.x += (targetX - camera.position.x) * lerpFactor
     camera.position.y += (targetY - camera.position.y) * lerpFactor
     camera.lookAt(0, 0, 0)
@@ -288,6 +333,11 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
 
       <GradientPlane c1={gradColors[0]} c2={gradColors[1]} c3={gradColors[2]} />
       <ParticleField />
+
+      {/* Yellow glowing halo ring - full width background element */}
+      <group position={[0, 0, -8]}>
+        <HaloRing color="#f59e0b" speed={0.7} radius={4.5} />
+      </group>
 
       <group ref={groupRef}>
         <Float speed={1.5} rotationIntensity={1} floatIntensity={2}>
@@ -315,8 +365,17 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
             luminanceSmoothing={0.85}
             mipmapBlur
           />
+          <ChromaticAberration offset={[0.002, 0.002]} />
           <Noise opacity={0.015} />
           <Vignette eskil={false} offset={0.32} darkness={0.62} />
+          <Glitch
+            active={Math.random() < 0.0015}
+            mode={GlitchMode.CONSTANT_WILD}
+            delay={[0, 0]}
+            duration={[0.08, 0.18]}
+            strength={[0.15, 0.3]}
+            ratio={0.4}
+          />
         </EffectComposer>
       )}
     </>
