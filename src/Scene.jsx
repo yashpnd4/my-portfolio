@@ -1,9 +1,8 @@
-import React, { useRef, useMemo, useState, useEffect, memo } from 'react'
+import React, { useRef, useMemo, memo } from 'react'
 import { useFrame } from '@react-three/fiber'
-import { Float, Sphere, Box, Torus, Points, PointMaterial, TorusKnot, Ring } from '@react-three/drei'
+import { Float, Sphere, Box, Torus, Points, PointMaterial } from '@react-three/drei'
 import * as THREE from 'three'
-import { EffectComposer, Bloom, ChromaticAberration, Glitch, Noise, Vignette } from '@react-three/postprocessing'
-import { GlitchMode } from 'postprocessing'
+import { EffectComposer, Bloom, Noise, Vignette } from '@react-three/postprocessing'
 
 // Custom shader for the main morphing iridescent sphere
 const vertexShader = `
@@ -83,13 +82,14 @@ const fragmentShader = `
     vec3 color = mix(uColor1, uColor2, clamp(fresnel + sin(uTime) * 0.3, 0.0, 1.0));
 
     float iridescent = sin(vPosition.x * 3.0 + uTime) * 0.5 + 0.5;
-    color += iridescent * 0.3;
+    color += iridescent * 0.12;
+    color *= 0.72;
 
     gl_FragColor = vec4(color, 1.0);
   }
 `
 
-// Animated gradient background plane (cheap, always on)
+// Subtle animated gradient backdrop (kept dim so text stays readable)
 const gradVertex = `
   varying vec2 vUv;
   void main() {
@@ -110,7 +110,7 @@ const gradFragment = `
     float r2 = cos(length(p - vec2(cos(a * 0.7), sin(a * 0.7))) * 1.1 + uTime * 0.15);
     vec3 col = mix(c1, c2, (r1 * 0.5 + 0.5));
     col = mix(col, c3, (r2 * 0.5 + 0.5) * 0.5);
-    gl_FragColor = vec4(col, 0.35);
+    gl_FragColor = vec4(col, 0.15);
   }
 `
 
@@ -152,8 +152,6 @@ const GradientPlane = memo(function GradientPlane({ c1, c2, c3 }) {
   )
 })
 
-const SPHERE_POS = [-3, 0, 0]
-
 const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
   const meshRef = useRef()
   const c1 = useMemo(() => new THREE.Color(color1), [])
@@ -161,7 +159,7 @@ const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
 
   const uniforms = useMemo(() => ({
     uTime: { value: 0 },
-    uDistort: { value: 0.4 },
+    uDistort: { value: 0.28 },
     uColor1: { value: new THREE.Color(color1) },
     uColor2: { value: new THREE.Color(color2) }
   }), [])
@@ -189,75 +187,10 @@ const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
   )
 })
 
-// Lightweight constellation: particles connected by precomputed nearby segments
-const Constellation = memo(function Constellation({ color }) {
-  const ref = useRef()
-  const count = useMemo(() => 70, [])
-  const reach = useMemo(() => 4.2, [])
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3
-      arr[i3] = (Math.random() - 0.5) * 26
-      arr[i3 + 1] = (Math.random() - 0.5) * 18
-      arr[i3 + 2] = (Math.random() - 0.5) * 26
-    }
-    return arr
-  }, [])
-  const segments = useMemo(() => {
-    const segs = []
-    for (let i = 0; i < count; i++) {
-      const i3 = i * 3
-      const xi = positions[i3], yi = positions[i3 + 1], zi = positions[i3 + 2]
-      let links = 0
-      for (let j = i + 1; j < count && links < 3; j++) {
-        const j3 = j * 3
-        const dx = xi - positions[j3], dy = yi - positions[j3 + 1], dz = zi - positions[j3 + 2]
-        if (Math.sqrt(dx * dx + dy * dy + dz * dz) < reach) {
-          segs.push(xi, yi, zi, positions[j3], positions[j3 + 1], positions[j3 + 2])
-          links++
-        }
-      }
-    }
-    return new Float32Array(segs)
-  }, [positions, count, reach])
-
-  const geometry = useMemo(() => {
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.BufferAttribute(segments, 3))
-    return geo
-  }, [segments])
-  const material = useMemo(
-    () => new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.18 }),
-    // Color is updated separately below so the material instance stays stable.
-    []
-  )
-
-  useEffect(() => {
-    material.color.set(color)
-  }, [color, material])
-
-  useEffect(() => () => {
-    geometry.dispose()
-    material.dispose()
-  }, [geometry, material])
-
-  useFrame((state) => {
-    if (ref.current) {
-      ref.current.rotation.y = state.clock.elapsedTime * 0.04
-      ref.current.rotation.x = state.clock.elapsedTime * 0.025
-    }
-  })
-
-  return (
-    <lineSegments ref={ref} geometry={geometry} material={material} frustumCulled={false} />
-  )
-})
-
 const ParticleField = memo(function ParticleField() {
   const ref = useRef()
   const particles = useMemo(() => {
-    const count = 900
+    const count = 260
     const positions = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) {
       const i3 = i * 3
@@ -280,175 +213,14 @@ const ParticleField = memo(function ParticleField() {
       <PointMaterial
         transparent
         color="#ffffff"
-        size={0.028}
+        size={0.022}
         sizeAttenuation
         depthWrite={false}
-        opacity={0.6}
+        opacity={0.32}
       />
     </Points>
   )
 })
-
-// ==================== NEW ENHANCED OBJECTS ====================
-
-// Glowing energy ring system
-const EnergyRing = memo(function EnergyRing({ color, speed = 1, radius = 2, position = [0, 0, 0] }) {
-  const ref = useRef()
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * speed
-    if (ref.current) {
-      ref.current.rotation.x = t * 0.5
-      ref.current.rotation.z = t * 0.3
-      ref.current.position.y = position[1] + Math.sin(t * 0.5) * 0.5
-    }
-  })
-  return (
-    <group ref={ref} position={position}>
-      {[0, 1, 2].map((i) => (
-        <Ring key={i} args={[radius * 0.8, radius * 0.85, 64]}
-          position={[0, i * 0.3, 0]}
-          rotation={[Math.PI / 2, 0, 0]}
-        >
-          <meshStandardMaterial
-            color={color}
-            emissive={color}
-            emissiveIntensity={2}
-            transparent
-            opacity={0.4}
-            side="double"
-          />
-        </Ring>
-      ))}
-    </group>
-  )
-})
-
-// Floating crystal shards
-const CrystalShard = memo(function CrystalShard({ position, color, speed = 1 }) {
-  const ref = useRef()
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * speed
-    if (ref.current) {
-      ref.current.position.y = position[1] + Math.sin(t) * 0.3
-      ref.current.rotation.y = t * 0.5
-      ref.current.rotation.x = t * 0.3
-    }
-  })
-  return (
-    <mesh ref={ref} position={position}>
-      <coneGeometry args={[0.5, 1, 4]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={1.5} transparent opacity={0.8} />
-    </mesh>
-  )
-})
-
-// Glowing data nodes (network visualization)
-const DataNode = memo(function DataNode({ position, color, pulse = 1 }) {
-  const ref = useRef()
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * pulse
-    if (ref.current) {
-      const base = 0.3
-      ref.current.scale.setScalar(base * (1 + Math.sin(t) * 0.2))
-    }
-  })
-  return (
-    <mesh ref={ref} position={position} scale={0.3}>
-      <icosahedronGeometry args={[1, 0]} />
-      <meshStandardMaterial color={color} emissive={color} emissiveIntensity={3} />
-    </mesh>
-  )
-})
-
-// Helix orbit system
-const HelixOrbit = memo(function HelixOrbit({ count = 8, color, radius = 2.5, speed = 1 }) {
-  const ref = useRef()
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * speed
-    if (ref.current) {
-      ref.current.rotation.y = t * 0.3
-    }
-  })
-  return (
-    <group ref={ref}>
-      {Array.from({ length: count }).map((_, i) => {
-        const angle = (i / count) * Math.PI * 2
-        const height = (i / count) * 2 - 1
-        return (
-          <mesh key={i} position={[Math.cos(angle) * radius, height, Math.sin(angle) * radius]}>
-            <sphereGeometry args={[0.12, 16, 16]} />
-            <meshStandardMaterial color={color} emissive={color} emissiveIntensity={2} />
-          </mesh>
-        )
-      }      )}
-    </group>
-  )
-})
-
-// Floating geometric polyhedrons
-const PolyhedronFloat = memo(function PolyhedronFloat({ position, color, speed = 1, detail = 0 }) {
-  const ref = useRef()
-  useFrame((state) => {
-    const t = state.clock.elapsedTime * speed
-    if (ref.current) {
-      ref.current.position.y = position[1] + Math.cos(t * 0.7) * 0.4
-      ref.current.rotation.x = t * 0.4
-      ref.current.rotation.y = t * 0.6
-      ref.current.rotation.z = t * 0.2
-    }
-  })
-  return (
-    <mesh ref={ref} position={position}>
-      <icosahedronGeometry args={[0.8, detail]} />
-      <meshStandardMaterial color={color} metalness={0.8} roughness={0.2} emissive={color} emissiveIntensity={0.5} />
-    </mesh>
-  )
-})
-
-// Data stream particles (falling code-like particles)
-const DataStream = memo(function DataStream({ color, count = 50 }) {
-  const ref = useRef()
-  const positions = useMemo(() => {
-    const arr = new Float32Array(count * 3)
-    for (let i = 0; i < count; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 30
-      arr[i * 3 + 1] = (Math.random() - 0.5) * 30
-      arr[i * 3 + 2] = (Math.random() - 0.5) * 30
-    }
-    return arr
-  }, [count])
-  const velocities = useMemo(() => {
-    return new Float32Array(count)
-      .fill(0)
-      .map(() => Math.random() * 0.02 + 0.01)
-  }, [count])
-
-  useFrame((state, delta) => {
-    if (!ref.current) return
-    const time = state.clock.elapsedTime
-    for (let i = 0; i < count; i++) {
-      positions[i * 3 + 1] -= velocities[i]
-      if (positions[i * 3 + 1] < -15) positions[i * 3 + 1] = 15
-    }
-    ref.current.geometry.attributes.position.needsUpdate = true
-    ref.current.rotation.y = time * 0.1
-  })
-
-  return (
-    <Points ref={ref} positions={positions} stride={3}>
-      <PointMaterial
-        transparent
-        color={color}
-        size={0.03}
-        sizeAttenuation
-        depthWrite={false}
-        opacity={0.5}
-      />
-    </Points>
-  )
-})
-
-// ==================== COLOR MAP (extended) ====================
 
 const COLOR_MAP = {
   home: ['#6366f1', '#a855f7'],
@@ -464,27 +236,6 @@ const COLOR_MAP = {
 
 export default function Scene({ activeSection, mouseRef, liteFx }) {
   const groupRef = useRef()
-  const [glitchActive, setGlitchActive] = useState(false)
-
-  // Initial glitch pulse shortly after load + periodic burst every 4.5s
-  useEffect(() => {
-    if (liteFx) {
-      setGlitchActive(false)
-      return
-    }
-    let offTimer
-    const trigger = () => {
-      setGlitchActive(true)
-      offTimer = setTimeout(() => setGlitchActive(false), 240)
-    }
-    const initialTimer = setTimeout(trigger, 1100)
-    const interval = setInterval(trigger, 4500)
-    return () => {
-      clearTimeout(initialTimer)
-      clearInterval(interval)
-      clearTimeout(offTimer)
-    }
-  }, [liteFx])
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime
@@ -492,9 +243,8 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
     const camera = state.camera
     const aspect = state.size.width / Math.max(state.size.height, 1)
 
-    // Portrait phones have a very narrow horizontal field of view at the
-    // desktop camera distance, which crops most floating objects. Pull the
-    // camera back (and widen it slightly) according to the live aspect ratio.
+    // Portrait phones need the camera pulled back so the few remaining
+    // background objects are framed instead of cropped off-screen.
     const targetZ = aspect < 0.65 ? 13.5 : aspect < 0.9 ? 11.5 : aspect < 1.25 ? 9.5 : 8
     const targetFov = aspect < 0.65 ? 58 : aspect < 0.9 ? 54 : 50
     const cameraLerp = Math.min(1, dt * 4)
@@ -505,8 +255,8 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
     }
 
     if (groupRef.current) {
-      groupRef.current.rotation.y = Math.sin(t * 0.2) * 0.3
-      groupRef.current.rotation.x = Math.cos(t * 0.15) * 0.1
+      groupRef.current.rotation.y = Math.sin(t * 0.2) * 0.12
+      groupRef.current.rotation.x = Math.cos(t * 0.15) * 0.05
     }
 
     const mouseX = mouseRef?.current?.x || 0
@@ -531,136 +281,43 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
       <color attach="background" args={['#0a0a0f']} />
       <fog attach="fog" args={['#0a0a0f', 12, 38]} />
 
-      <ambientLight intensity={0.3} />
-      <pointLight position={[10, 10, 10]} intensity={1.5} color={colors[0]} />
-      <pointLight position={[-10, -10, -10]} intensity={1} color={colors[1]} />
-      <pointLight position={[0, 5, -5]} intensity={0.8} color="#ffffff" />
-      <pointLight position={[15, 0, 0]} intensity={0.6} color={colors[1]} />
-      <pointLight position={[-15, 10, -5]} intensity={0.5} color={colors[0]} />
+      <ambientLight intensity={0.22} />
+      <pointLight position={[10, 10, 10]} intensity={0.7} color={colors[0]} />
+      <pointLight position={[-8, -6, -6]} intensity={0.45} color={colors[1]} />
+      <pointLight position={[0, 4, -6]} intensity={0.25} color="#ffffff" />
 
-      {/* Subtle animated gradient backdrop behind the 3D group */}
       <GradientPlane c1={gradColors[0]} c2={gradColors[1]} c3={gradColors[2]} />
-
       <ParticleField />
 
-      {!liteFx && <Constellation color={colors[0]} />}
-
-      {/* Enhanced background visuals */}
-      {!liteFx && (
-        <>
-          <group position={[0, 0, -8]}>
-            <EnergyRing color={colors[0]} speed={0.8} radius={4} />
-          </group>
-          <group position={[0, 0, -10]}>
-            <EnergyRing color={colors[1]} speed={1.2} radius={3} />
-          </group>
-          <group position={[0, 0, -12]}>
-            <DataStream color={colors[0]} count={60} />
-          </group>
-          <group position={[0, 0, -6]}>
-            <HelixOrbit count={10} color={colors[1]} radius={3} speed={0.6} />
-          </group>
-        </>
-      )}
-
+      {/* Only three quiet background objects remain, pushed toward the edges. */}
       <group ref={groupRef}>
         <Float speed={1.5} rotationIntensity={1} floatIntensity={2}>
-          <ShaderSphere position={SPHERE_POS} color1={colors[0]} color2={colors[1]} />
+          <ShaderSphere position={[-3.8, 0.3, -2]} color1={colors[0]} color2={colors[1]} />
         </Float>
 
         <Float speed={2} rotationIntensity={1.5} floatIntensity={1.5}>
-          <Box args={[1.5, 1.5, 1.5]} position={[0, 1, -2]}>
-            <meshStandardMaterial color={colors[0]} wireframe emissive={colors[0]} emissiveIntensity={0.5} />
+          <Box args={[1.15, 1.15, 1.15]} position={[3.4, 1.4, -3]}>
+            <meshStandardMaterial color={colors[0]} wireframe emissive={colors[0]} emissiveIntensity={0.16} />
           </Box>
         </Float>
 
         <Float speed={1.8} rotationIntensity={2} floatIntensity={1}>
-          <Torus args={[0.8, 0.3, 14, 48]} position={[3, -1, -1]}>
-            <meshStandardMaterial color="#fff" metalness={0.9} roughness={0.1} emissive={colors[1]} emissiveIntensity={0.3} />
-          </Torus>
-        </Float>
-
-        <Float speed={2.2} rotationIntensity={1} floatIntensity={2.5}>
-          <Sphere args={[0.4, 24, 24]} position={[2, 2, 1]}>
-            <meshStandardMaterial color={colors[0]} emissive={colors[0]} emissiveIntensity={3} />
-          </Sphere>
-        </Float>
-
-        <Float speed={1.2} rotationIntensity={1.5} floatIntensity={1.8}>
-          <Torus args={[0.5, 0.15, 12, 40]} position={[-2, -2, 1]} rotation={[Math.PI / 2, 0, 0]}>
-            <meshStandardMaterial color={colors[1]} metalness={1} roughness={0.2} />
-          </Torus>
-        </Float>
-
-        {/* NEW: TorusKnot - complex organic shape */}
-        <Float speed={1.6} rotationIntensity={2} floatIntensity={1.5}>
-          <TorusKnot args={[0.7, 0.25, 100, 16]} position={[-3, 1, -2]}>
-            <meshStandardMaterial color={colors[0]} metalness={1} roughness={0.1} emissive={colors[1]} emissiveIntensity={1} />
-          </TorusKnot>
-        </Float>
-
-        {/* NEW: Crystal shards floating around */}
-        <CrystalShard position={[4, 2, -3]} color="#ffffff" speed={1} />
-        <CrystalShard position={[-4, -1, -4]} color={colors[1]} speed={0.8} />
-        <CrystalShard position={[0, -3, -2]} color={colors[0]} speed={1.2} />
-
-        {/* NEW: Data nodes network */}
-        <DataNode position={[5, 0, -5]} color={colors[0]} pulse={1} />
-        <DataNode position={[-5, 2, -6]} color={colors[1]} pulse={1.5} />
-        <DataNode position={[2, 4, -4]} color="#ffffff" pulse={0.8} />
-
-        {/* NEW: Polyhedron floaters */}
-        <PolyhedronFloat position={[1, -2, -3]} color={colors[1]} speed={0.9} detail={1} />
-        <PolyhedronFloat position={[-1, 2, -4]} color={colors[0]} speed={1.1} detail={2} />
-        <PolyhedronFloat position={[3, -1, -5]} color="#ffffff" speed={0.7} detail={0} />
-
-        {/* NEW: Glowing ring system */}
-        <EnergyRing color={colors[0]} speed={1} radius={2.5} position={[0, -1, -3]} />
-        <EnergyRing color={colors[1]} speed={0.7} radius={1.5} position={[0, 0, -4]} />
-
-        {/* Helix of small orbiting spheres */}
-        <group>
-          {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => (
-            <Float key={i} speed={0.8 + i * 0.15} rotationIntensity={1} floatIntensity={1.2}>
-              <Sphere
-                args={[0.12, 16, 16]}
-                position={[Math.cos(i * 0.785) * 2.5, Math.sin(i * 0.785) * 2.5, i * 0.4 - 1.4]}
-              >
-                <meshStandardMaterial color={colors[i % 2 === 0 ? 0 : 1]} emissive={colors[i % 2 === 0 ? 0 : 1]} emissiveIntensity={2} />
-              </Sphere>
-            </Float>
-          ))}
-        </group>
-
-        {/* Glowing ring */}
-        <Float speed={1.4} rotationIntensity={2} floatIntensity={0.8}>
-          <Torus args={[1.2, 0.08, 16, 60]} position={[0, 3, -3]} rotation={[0, Math.PI / 4, 0]}>
-            <meshStandardMaterial color="#ffffff" metalness={1} roughness={0} emissive={colors[0]} emissiveIntensity={2} />
+          <Torus args={[0.75, 0.22, 14, 48]} position={[3.3, -1.6, -3]}>
+            <meshStandardMaterial color={colors[1]} metalness={0.65} roughness={0.35} emissive={colors[1]} emissiveIntensity={0.1} />
           </Torus>
         </Float>
       </group>
 
-      <gridHelper args={[30, 30, '#222', '#111']} position={[0, -3, 0]} />
-
       {!liteFx && (
         <EffectComposer mergeMode="none" multisampling={0}>
           <Bloom
-            intensity={1.5}
-            luminanceThreshold={0.05}
-            luminanceSmoothing={0.95}
+            intensity={0.5}
+            luminanceThreshold={0.28}
+            luminanceSmoothing={0.85}
             mipmapBlur
           />
-          <ChromaticAberration offset={[0.002, 0.002]} />
-          <Noise opacity={0.04} />
-          <Vignette eskil={false} offset={0.3} darkness={0.8} />
-          <Glitch
-            active={glitchActive}
-            mode={GlitchMode.CONSTANT_WILD}
-            delay={[0, 0]}
-            duration={[0.1, 0.3]}
-            strength={[0.3, 0.5]}
-            ratio={0.6}
-          />
+          <Noise opacity={0.015} />
+          <Vignette eskil={false} offset={0.32} darkness={0.62} />
         </EffectComposer>
       )}
     </>
