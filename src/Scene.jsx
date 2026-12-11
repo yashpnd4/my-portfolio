@@ -89,6 +89,57 @@ const fragmentShader = `
   }
 `
 
+// Animated gradient background plane (cheap, always on)
+const gradVertex = `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`
+const gradFragment = `
+  uniform float uTime;
+  uniform vec3 c1;
+  uniform vec3 c2;
+  uniform vec3 c3;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float a = uTime * 0.15;
+    float r1 = sin(length(p - vec2(sin(a), cos(a))) * 1.4 + uTime * 0.2);
+    float r2 = cos(length(p - vec2(cos(a * 0.7), sin(a * 0.7))) * 1.1 + uTime * 0.15);
+    vec3 col = mix(c1, c2, (r1 * 0.5 + 0.5));
+    col = mix(col, c3, (r2 * 0.5 + 0.5) * 0.5);
+    gl_FragColor = vec4(col, 0.35);
+  }
+`
+
+const GradientPlane = memo(function GradientPlane({ c1, c2, c3 }) {
+  const ref = useRef()
+  const uniforms = useMemo(() => ({
+    uTime: { value: 0 },
+    c1: { value: new THREE.Color(c1) },
+    c2: { value: new THREE.Color(c2) },
+    c3: { value: new THREE.Color(c3) }
+  }), [])
+  useFrame((state) => {
+    uniforms.uTime.value = state.clock.elapsedTime
+    if (ref.current) ref.current.rotation.y = state.clock.elapsedTime * 0.05
+  })
+  return (
+    <mesh ref={ref} rotation={[Math.PI / 2, 0, 0]} position={[0, -1, -22]} scale={[40, 40, 1]}>
+      <planeGeometry args={[1, 1]} />
+      <shaderMaterial
+        transparent
+        depthWrite={false}
+        vertexShader={gradVertex}
+        fragmentShader={gradFragment}
+        uniforms={uniforms}
+      />
+    </mesh>
+  )
+})
+
 const SPHERE_POS = [-3, 0, 0]
 
 const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
@@ -123,6 +174,60 @@ const ShaderSphere = memo(function ShaderSphere({ position, color1, color2 }) {
         uniforms={uniforms}
       />
     </Sphere>
+  )
+})
+
+// Lightweight constellation: particles connected by precomputed nearby segments
+const Constellation = memo(function Constellation({ color }) {
+  const ref = useRef()
+  const count = useMemo(() => 70, [])
+  const reach = useMemo(() => 4.2, [])
+  const positions = useMemo(() => {
+    const arr = new Float32Array(count * 3)
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3
+      arr[i3] = (Math.random() - 0.5) * 26
+      arr[i3 + 1] = (Math.random() - 0.5) * 18
+      arr[i3 + 2] = (Math.random() - 0.5) * 26
+    }
+    return arr
+  }, [])
+  const segments = useMemo(() => {
+    const segs = []
+    for (let i = 0; i < count; i++) {
+      const i3 = i * 3
+      const xi = positions[i3], yi = positions[i3 + 1], zi = positions[i3 + 2]
+      let links = 0
+      for (let j = i + 1; j < count && links < 3; j++) {
+        const j3 = j * 3
+        const dx = xi - positions[j3], dy = yi - positions[j3 + 1], dz = zi - positions[j3 + 2]
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) < reach) {
+          segs.push(xi, yi, zi, positions[j3], positions[j3 + 1], positions[j3 + 2])
+          links++
+        }
+      }
+    }
+    return new Float32Array(segs)
+  }, [positions, count, reach])
+
+  useFrame((state) => {
+    if (ref.current) {
+      ref.current.rotation.y = state.clock.elapsedTime * 0.04
+      ref.current.rotation.x = state.clock.elapsedTime * 0.025
+    }
+  })
+
+  return (
+    <mesh ref={ref} frustumCulled={false}>
+      <lineSegmentsGeometry attributes={{ position: segments }}/>
+      <lineMaterial
+        vertexColors
+        transparent
+        linewidth={1.5}
+        opacity={0.18}
+        color={color}
+      />
+    </mesh>
   )
 })
 
@@ -214,6 +319,11 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
   })
 
   const colors = COLOR_MAP[activeSection] || COLOR_MAP.home
+  const gradColors = [
+    colors[0],
+    colors[1],
+    activeSection === 'home' ? '#06b6d4' : colors[0]
+  ]
 
   return (
     <>
@@ -225,7 +335,12 @@ export default function Scene({ activeSection, mouseRef, liteFx }) {
       <pointLight position={[-10, -10, -10]} intensity={1} color={colors[1]} />
       <pointLight position={[0, 5, -5]} intensity={0.8} color="#ffffff" />
 
+      {/* Subtle animated gradient backdrop behind the 3D group */}
+      <GradientPlane c1={gradColors[0]} c2={gradColors[1]} c3={gradColors[2]} />
+
       <ParticleField />
+
+      {!liteFx && <Constellation color={colors[0]} />}
 
       <group ref={groupRef}>
         <Float speed={1.5} rotationIntensity={1} floatIntensity={2}>

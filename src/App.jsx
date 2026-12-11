@@ -31,6 +31,11 @@ function getInitialLiteFx() {
   return localStorage.getItem('yp_lite_fx') === '1'
 }
 
+function prefersReducedMotion() {
+  if (typeof window === 'undefined') return false
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
+}
+
 export default function App() {
   const [activeSection, setActiveSection] = useState(() => {
     if (typeof window === 'undefined') return 'home'
@@ -41,21 +46,27 @@ export default function App() {
   const [loaderDone, setLoaderDone] = useState(false)
   const [progress, setProgress] = useState(0)
   const [liteFx, setLiteFx] = useState(getInitialLiteFx)
+  const [navOpen, setNavOpen] = useState(false)
+  const [enteringSection, setEnteringSection] = useState(false)
 
   const sectionIndex = useRef(SECTIONS.indexOf(activeSection))
   const wheelLock = useRef(false)
   const touchStartY = useRef(null)
   const mouseRef = useRef({ x: 0, y: 0 })
+  const revealObserver = useRef(null)
+  const reduceMotion = useRef(prefersReducedMotion())
 
   const goTo = useCallback((s) => {
     const i = SECTIONS.indexOf(s)
     if (i === -1) return
     sectionIndex.current = i
     setActiveSection(s)
+    setEnteringSection(true)
     if (window.location.hash !== `#${s}`) {
       window.history.replaceState(null, '', `#${s}`)
     }
-  }, [])
+    if (navOpen) setNavOpen(false)
+  }, [navOpen])
 
   const step = useCallback((dir) => {
     const next = Math.min(Math.max(sectionIndex.current + dir, 0), SECTIONS.length - 1)
@@ -63,10 +74,12 @@ export default function App() {
     sectionIndex.current = next
     const nextId = SECTIONS[next]
     setActiveSection(nextId)
+    setEnteringSection(true)
     if (window.location.hash !== `#${nextId}`) {
       window.history.replaceState(null, '', `#${nextId}`)
     }
-  }, [])
+    if (navOpen) setNavOpen(false)
+  }, [navOpen])
 
   const toggleLiteFx = () => {
     setLiteFx((prev) => {
@@ -97,6 +110,12 @@ export default function App() {
     rafId = requestAnimationFrame(tick)
     return () => cancelAnimationFrame(rafId)
   }, [])
+
+  // Reset entrance flag after section mounts so stagger can run
+  useEffect(() => {
+    const id = setTimeout(() => setEnteringSection(false), 700)
+    return () => clearTimeout(id)
+  }, [activeSection])
 
   // Section snapping: wheel, keys, touch (respects internal scroll inside sections)
   useEffect(() => {
@@ -175,6 +194,36 @@ export default function App() {
     return () => window.removeEventListener('mousemove', handleMove)
   }, [])
 
+  // Reduced motion media query
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
+    const handler = () => { reduceMotion.current = mq.matches }
+    mq.addEventListener('change', handler)
+    return () => mq.removeEventListener('change', handler)
+  }, [])
+
+  // IntersectionObserver scroll-reveal for .reveal / .reveal-stagger items
+  useEffect(() => {
+    if (reduceMotion.current) {
+      document.querySelectorAll('.reveal, .reveal-stagger > *').forEach((el) => {
+        el.classList.add('active')
+        el.style.opacity = '1'
+        el.style.transform = 'none'
+      })
+      return
+    }
+    revealObserver.current = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('active')
+        }
+      })
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' })
+    return () => {
+      if (revealObserver.current) revealObserver.current.disconnect()
+    }
+  }, [reduceMotion.current])
+
   const sectionProgress = (SECTIONS.indexOf(activeSection) / (SECTIONS.length - 1)) * 100
 
   return (
@@ -189,7 +238,7 @@ export default function App() {
         </div>
       )}
 
-      <div className="canvas-container">
+      <div className={`canvas-container ${navOpen ? 'canvas--locked' : ''}`}>
         <SceneCanvas activeSection={activeSection} mouseRef={mouseRef} liteFx={liteFx} />
       </div>
 
@@ -197,9 +246,12 @@ export default function App() {
         <div className="progress-fill" style={{ width: `${sectionProgress}%` }} />
       </div>
 
-      <nav className="nav">
+      <nav className={`nav ${activeSection !== 'home' ? 'nav-scrolled' : ''}`}>
         <button type="button" className="nav-logo" onClick={() => goTo('home')}>
           ◇ YASH PANDEY
+        </button>
+        <button type="button" className="nav-toggle" aria-label="Open menu" onClick={() => setNavOpen(true)}>
+          <span /><span /><span />
         </button>
         <div className="nav-links">
           {SECTIONS.map((s, idx) => (
@@ -229,6 +281,29 @@ export default function App() {
         </div>
       </nav>
 
+      <div className={`nav-mobile ${navOpen ? 'open' : ''}`} aria-hidden={!navOpen}>
+        <button type="button" className="nav-mobile__close" aria-label="Close menu" onClick={() => setNavOpen(false)}>
+          ×
+        </button>
+        <div className="nav-mobile__links">
+          {SECTIONS.map((s, idx) => (
+            <a
+              key={s}
+              className={`nav-mobile__link ${activeSection === s ? 'active' : ''}`}
+              href={`#${s}`}
+              onClick={() => { setNavOpen(false); goTo(s) }}
+            >
+              0{idx + 1} {LABELS[s]}
+            </a>
+          ))}
+            <div style={{ marginTop: '1.4rem', paddingTop: '1rem', borderTop: '1px solid rgba(255,255,255,0.12)' }}>
+            <button type="button" className="fx-pill" onClick={() => { setNavOpen(false); toggleLiteFx() }}>
+              {liteFx ? 'FX: Smooth' : 'FX: Full'}
+            </button>
+          </div>
+        </div>
+      </div>
+
       <div className="side-info" aria-hidden>
         <div className="side-text">SCROLL</div>
         <div className="side-line" />
@@ -250,8 +325,10 @@ export default function App() {
         {SECTIONS.map((s) => {
           const Cmp = SECTION_COMPONENTS[s]
           return (
-            <div key={s} className={`section section--${s} ${activeSection === s ? 'active' : ''}`}>
-              <Cmp onNavigate={goTo} />
+            <div key={s} className={`section section--${s} ${activeSection === s ? 'active' : ''} ${enteringSection && activeSection === s ? 'section-entering' : ''}`}>
+              <div className="reveal-stagger">
+                <Cmp onNavigate={goTo} />
+              </div>
             </div>
           )
         })}
@@ -259,7 +336,7 @@ export default function App() {
 
       <button
         type="button"
-        className="section-nav section-nav--prev"
+        className={`section-nav section-nav--prev ${navOpen ? 'hidden' : ''}`}
         onClick={() => step(-1)}
         aria-label="Previous section"
       >
@@ -267,7 +344,7 @@ export default function App() {
       </button>
       <button
         type="button"
-        className="section-nav section-nav--next"
+        className={`section-nav section-nav--next ${navOpen ? 'hidden' : ''}`}
         onClick={() => step(1)}
         aria-label="Next section"
       >
