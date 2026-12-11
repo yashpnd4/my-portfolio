@@ -205,3 +205,133 @@ export const FAQS = [
     a: 'Yes — it is 100% free. Check off topics as you learn and your progress stays saved in your browser.'
   }
 ]
+
+export const EXPERIENCE = [
+  {
+    year: '2026',
+    role: 'Student · Creative Developer',
+    title: 'Building Interactive 3D Portfolio',
+    desc: 'Designed and shipped a Three.js-powered portfolio with custom GLSL shaders, post-processing effects, and mobile-first responsive layout.',
+    tags: ['React', 'Three.js', 'GLSL', 'Vite']
+  },
+  {
+    year: '2026',
+    role: 'AI/ML Learner',
+    title: 'AI/ML Study Roadmap Tracker',
+    desc: 'Created an interactive 6-stage, 28-topic mind map for tracking AI/ML progress with drag-to-pan, zoom, and localStorage persistence.',
+    tags: ['Python', 'PyTorch', 'LocalStorage', 'Canvas']
+  },
+  {
+    year: '2025',
+    role: 'Beginner Developer',
+    title: 'First React & Three.js Experiments',
+    desc: 'Started learning frontend development with React, Vite, and lightweight WebGL shaders. Built small interactive tools and visual experiments.',
+    tags: ['React', 'JavaScript', 'HTML/CSS', 'Three.js']
+  },
+  {
+    year: '2025',
+    role: 'Python Student',
+    title: 'Python Foundations & Data Analysis',
+    desc: 'Completed Python basics, NumPy, Pandas, and data visualization. Built mini-projects for data cleaning and exploratory analysis.',
+    tags: ['Python', 'NumPy', 'Pandas', 'Matplotlib']
+  }
+]
+
+export const SKILLS = [
+  {
+    group: 'Frontend',
+    items: [
+      { name: 'React', level: 85 },
+      { name: 'JavaScript', level: 80 },
+      { name: 'Vite', level: 75 },
+      { name: 'HTML & CSS', level: 90 },
+      { name: 'Tailwind', level: 70 }
+    ]
+  },
+  {
+    group: '3D & Graphics',
+    items: [
+      { name: 'Three.js', level: 75 },
+      { name: 'GLSL Shaders', level: 65 },
+      { name: 'WebGL', level: 60 },
+      { name: 'Figma', level: 70 }
+    ]
+  },
+  {
+    group: 'AI & Backend',
+    items: [
+      { name: 'Python', level: 70 },
+      { name: 'Node.js', level: 60 },
+      { name: 'Git & GitHub', level: 80 },
+      { name: 'PyTorch', level: 50 }
+    ]
+  }
+]
+
+export const CASE_STUDIES = [
+  {
+    id: 'portfolio-3d',
+    category: 'Web & 3D',
+    title: 'Interactive 3D Portfolio',
+    shortDesc: 'A creative developer portfolio with custom GLSL shaders, post-processing, and mobile-responsive design.',
+    challenge: 'Create a visually striking portfolio that remains performant on mid-range mobile devices while showcasing 3D graphics skills.',
+    solution: 'Used React + Three.js with a lite mode toggle, custom vertex/fragment shaders for the main sphere, and minimal post-processing to balance visuals and FPS.',
+    result: 'Maintains 60 FPS target on most devices with an optional FX-reduced mode for slower hardware.',
+    tags: ['React', 'Three.js', 'GLSL', 'Performance'],
+    repoUrl: 'https://github.com/yashpnd4/my-portfolio',
+    liveUrl: 'https://myportfolio.cc.cd'
+  },
+  {
+    id: 'aiml-roadmap',
+    category: 'AI / ML',
+    title: 'Interactive AI/ML Study Tracker',
+    shortDesc: 'A 6-stage, 28-topic mind map roadmap with drag-to-pan, zoom, and local progress tracking.',
+    challenge: 'Make a complex learning roadmap navigable and interactive without overwhelming the user.',
+    solution: 'Built a draggable canvas with stage-based branching, zoom controls, per-node detail panels, and localStorage persistence.',
+    result: 'Users can track their AI/ML learning progress visually and persist it in their browser.',
+    tags: ['Python', 'PyTorch', 'LLMs', 'LocalStorage'],
+    repoUrl: 'https://github.com/yashpnd4',
+    sectionLink: 'journey'
+  },
+  {
+    id: 'shader-lab',
+    category: 'Web & 3D',
+    title: 'GLSL Noise & Fresnel Studies',
+    shortDesc: 'Custom vertex displacement and iridescent fresnel fragment shaders tuned for smooth 60 FPS performance.',
+    challenge: 'Write performant custom shaders that create interesting visual effects without heavy post-processing overhead.',
+    solution: 'Implemented Simplex noise displacement in the vertex shader and iridescent color mixing in the fragment shader with fresnel term.',
+    result: 'A collection of shader experiments that run smoothly even on integrated graphics.',
+    tags: ['GLSL', 'WebGL', 'Shaders'],
+    repoUrl: 'https://github.com/yashpnd4'
+  }
+]
+
+export const BLOG_POSTS = [
+  {
+    id: 'why-stopped-tutorial-looping',
+    date: 'Dec 2026',
+    read: '4 min',
+    title: 'Why I Stopped Tutorial Looping',
+    excerpt: 'The moment I started shipping tiny broken projects instead of watching more videos, everything clicked. Here is what changed.',
+    tags: ['mindset', 'learning', 'webdev'],
+    url: '#'
+  },
+  {
+    id: 'threejs-mobile-performance',
+    date: 'Nov 2026',
+    read: '6 min',
+    title: 'Three.js Performance on Mobile',
+    excerpt: 'How I kept this portfolio at 60 FPS on mid-range phones without heavy post-processing or expensive passes.',
+    tags: ['threejs', 'performance', 'mobile'],
+    url: '#'
+  },
+  {
+    id: 'first-llm-finetune',
+    date: 'Oct 2026',
+    read: '8 min',
+    title: 'My First LLM Fine-tune',
+    excerpt: 'Running a 4-bit GGUF model on a consumer laptop with llama.cpp — what worked and what did not.',
+    tags: ['llm', 'python', 'mlops'],
+    url: '#'
+  }
+]
